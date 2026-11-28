@@ -1,6 +1,6 @@
 # OrbisPlaytime
 
-> **0.5 — experimental / not recommended yet.** Это тестовая сборка, а не
+> **0.6 — experimental / not recommended yet.** Это тестовая сборка, а не
 > стабильный релиз. Перед установкой удалите старый
 > `playtime_tracker.prx` из `[default]` в `/data/GoldHEN/plugins.ini`: прежняя
 > версия могла ронять приложения из-за невыровненного стека.

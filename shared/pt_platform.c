@@ -77,6 +77,18 @@ int pt_file_unlink(const char *path)
     return sceKernelUnlink(path) == 0 ? 0 : -1;
 }
 
+int pt_file_exists(const char *path)
+{
+    int fd;
+    if (!path)
+        return 0;
+    fd = sceKernelOpen(path, O_RDONLY, 0);
+    if (fd < 0)
+        return 0;
+    sceKernelClose(fd);
+    return 1;
+}
+
 int pt_file_write_atomic(const char *path, const char *tmp, const void *buf, size_t len)
 {
     int fd;
@@ -106,21 +118,23 @@ int pt_file_write_atomic(const char *path, const char *tmp, const void *buf, siz
         done += (size_t)put;
     }
 
-    if (sceKernelFsync(fd) < 0)
-    {
-        sceKernelClose(fd);
-        sceKernelUnlink(tmp);
-        return -1;
-    }
-    if (sceKernelClose(fd) < 0)
-    {
-        sceKernelUnlink(tmp);
-        return -1;
-    }
+    /* fsync is best effort: some Orbis filesystems return ENOTSUP even though
+     * the data is already in the page cache.  Treating that as a fatal error
+     * would silently disable all tracking. */
+    sceKernelFsync(fd);
+    sceKernelClose(fd);
+
     if (sceKernelRename(tmp, path) != 0)
     {
-        sceKernelUnlink(tmp);
-        return -1;
+        /* Some Orbis rename implementations refuse to replace an existing
+         * target.  Remove it and retry once; this is only a fallback, so a
+         * power loss in this tiny window can lose the previous generation. */
+        sceKernelUnlink(path);
+        if (sceKernelRename(tmp, path) != 0)
+        {
+            sceKernelUnlink(tmp);
+            return -1;
+        }
     }
     return 0;
 }

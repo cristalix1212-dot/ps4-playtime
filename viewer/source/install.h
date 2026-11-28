@@ -8,4 +8,7 @@
  * Returns 0 on success, -1 on failure; msg always receives a short status. */
 int pt_install_plugin(char *msg, size_t msg_size);
 
+/* 0 = PRX missing, 1 = PRX present but not enabled, 2 = enabled. */
+int pt_plugin_status(void);
+
 #endif

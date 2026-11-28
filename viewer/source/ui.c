@@ -1,4 +1,4 @@
-﻿#include "ui.h"
+#include "ui.h"
 
 #include "pt_platform.h"
 
@@ -192,13 +192,16 @@ static void draw_rows(pt_gfx *g, const pt_stats *stats, int scroll, int games)
     }
 }
 
-static void draw_footer(pt_gfx *g, const char *toast)
+static void draw_footer(pt_gfx *g, const char *toast, int plugin_status)
 {
     const char *hint =
         "UP/DOWN  scroll     TRIANGLE  export JSON     SQUARE  install/update plugin     PS button  close";
+    uint32_t dot = plugin_status == 2 ? C_GREEN : (plugin_status == 1 ? C_GOLD : 0x80F85149u);
     gfx_rect(g, 80, 966, GFX_WIDTH - 160, 1, C_BORDER);
     gfx_text(g, 80, 992, 2, C_MUTED, hint);
-    gfx_text(g, GFX_WIDTH - 80 - gfx_text_width("v1.0", 2), 992, 2, C_MUTED, "v1.0");
+    gfx_text(g, 1660, 992, 2, C_MUTED, "v0.6");
+    gfx_text(g, 1760, 992, 2, C_MUTED, "PRX");
+    gfx_rect(g, GFX_WIDTH - 92, 994, 14, 14, dot);
 
     if (toast && toast[0])
     {
@@ -213,7 +216,8 @@ static void draw_footer(pt_gfx *g, const char *toast)
     }
 }
 
-void ui_draw(pt_gfx *g, const pt_stats *stats, int scroll, const char *toast)
+void ui_draw(pt_gfx *g, const pt_stats *stats, int scroll, const char *toast,
+             int plugin_status)
 {
     int games;
     int max_scroll;
@@ -232,7 +236,7 @@ void ui_draw(pt_gfx *g, const pt_stats *stats, int scroll, const char *toast)
     draw_header(g, stats, games, scroll);
     draw_table_header(g);
     draw_rows(g, stats, scroll, games);
-    draw_footer(g, toast);
+    draw_footer(g, toast, plugin_status);
 }
 
 static int append(char *buf, size_t cap, size_t *used, const char *fmt, ...)

@@ -9,6 +9,7 @@
 
 #define PRX_MAX 102400u /* matches the plugin's hard limit */
 #define INI_MAX 32768u
+#define PRX_PATH "/data/GoldHEN/plugins/playtime_tracker.prx"
 
 static uint8_t g_prx[PRX_MAX];
 static char g_ini[INI_MAX];
@@ -133,6 +134,19 @@ static int update_ini(void)
     /* The loader accepts CRLF; keep the original bytes untouched. */
     return pt_file_write_atomic("/data/GoldHEN/plugins.ini", "/data/GoldHEN/plugins.ini.tmp",
                                 g_ini, len);
+}
+
+int pt_plugin_status(void)
+{
+    size_t len = 0;
+    if (!pt_file_exists(PRX_PATH))
+        return 0;
+    if (pt_file_read("/data/GoldHEN/plugins.ini", g_ini, sizeof(g_ini) - 1, &len) != 0)
+        return 1;
+    g_ini[len] = '\0';
+    if (strstr(g_ini, "playtime_tracker.prx"))
+        return 2;
+    return 1;
 }
 
 int pt_install_plugin(char *msg, size_t msg_size)

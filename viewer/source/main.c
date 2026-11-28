@@ -1,4 +1,4 @@
-﻿/*
+/*
  * OrbisPlaytime viewer.
  *
  * A deliberately small 2D app: one static screen, direct VideoOut buffers and
@@ -9,6 +9,7 @@
 #include "install.h"
 #include "pt_format.h"
 #include "pt_platform.h"
+#include "pt_recover.h"
 #include "ui.h"
 #include "vlog.h"
 
@@ -78,8 +79,10 @@ int main(void)
 
     {
         int src = pt_stats_load(&stats);
-        VLOG("stats load=%x count=%u\n", src,
-                              stats.header.count);
+        int merged = 0;
+        if (src == 0 || src == 1)
+            merged = pt_recover_pending(&stats, 30);
+        VLOG("stats load=%x count=%u recovered=%x\n", src, stats.header.count, merged);
     }
 
     VLOG("entering loop\n");
@@ -150,7 +153,7 @@ int main(void)
 
         if (redraw)
         {
-            ui_draw(&g, &stats, scroll, toast);
+            ui_draw(&g, &stats, scroll, toast, pt_plugin_status());
             gfx_flip(&g);
             dirty = 0;
         }

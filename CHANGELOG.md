@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6 — experimental - 2026-11-28
+
+- Tracking reliability: fsync is now best-effort (some Orbis filesystems
+  return an error even though the write succeeded), and rename has a fallback
+  for targets that cannot be replaced.
+- The viewer now recovers an orphaned `session.bin` on startup, so a session
+  is visible immediately after the game exits even if the plugin's atexit was
+  not called.
+- The viewer footer has a small PRX status dot: green = installed + enabled,
+  gold = installed but no `plugins.ini` line, red = missing.
+- Plugin logs `plugin_load`, title id and `session_start` to klog.
+
 ## 0.5 — experimental (not recommended) - 2026-11-28
 
 This GitHub release was relabeled from 1.0.5 to 0.5. Treat it as a test build.

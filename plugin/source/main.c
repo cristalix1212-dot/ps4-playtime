@@ -69,14 +69,19 @@ int32_t attr_public plugin_load(int32_t argc, const char *argv[])
     (void)argc;
     (void)argv;
 
+    klog("[playtime] plugin_load enter\n");
     memset(&info, 0, sizeof(info));
     memset(name, 0, sizeof(name));
     memset(title_id, 0, sizeof(title_id));
 
     if (sys_sdk_proc_info(&info) != 0)
+    {
+        klog("[playtime] proc_info failed\n");
         return 1; /* not a GoldHEN host: leave immediately */
+    }
 
     strncpy(title_id, info.titleid, sizeof(title_id) - 1);
+    klog("[playtime] title=%s path=%s\n", title_id, info.path);
     if (!is_tracked_title(title_id))
         return 1;
 
@@ -87,8 +92,12 @@ int32_t attr_public plugin_load(int32_t argc, const char *argv[])
         name[sizeof(name) - 1] = '\0';
     }
 
-    if (!pt_session_start(&cfg, title_id, name))
-        return 1;
+    {
+        int started = pt_session_start(&cfg, title_id, name);
+        klog("[playtime] session_start=%d\n", started);
+        if (!started)
+            return 1;
+    }
 
     if (!g_atexit_registered)
     {
@@ -107,6 +116,7 @@ int32_t attr_public plugin_unload(int32_t argc, const char *argv[])
     (void)argv;
     if (g_started)
     {
+        klog("[playtime] plugin_unload finalize\n");
         pt_session_end();
         g_started = 0;
     }

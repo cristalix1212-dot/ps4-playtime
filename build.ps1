@@ -1,4 +1,4 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 <#
   Windows build for OrbisPlaytime.
 
@@ -91,7 +91,8 @@ Invoke-Checked "$tools\create-fself.exe" @(
 
 $viewSrc = @(
     "shared\pt_crc.c", "shared\pt_platform.c", "shared\pt_sfo.c", "shared\pt_storage.c",
-    "viewer\source\gfx.c", "viewer\source\install.c", "viewer\source\ui.c", "viewer\source\main.c"
+    "shared\pt_recover.c", "viewer\source\gfx.c", "viewer\source\install.c",
+    "viewer\source\ui.c", "viewer\source\main.c"
 )
 $viewObj = @()
 foreach ($src in $viewSrc) {

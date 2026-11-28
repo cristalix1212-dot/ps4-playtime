@@ -6,7 +6,8 @@
 
 #include <stddef.h>
 
-void ui_draw(pt_gfx *g, const pt_stats *stats, int scroll, const char *toast);
+void ui_draw(pt_gfx *g, const pt_stats *stats, int scroll, const char *toast,
+             int plugin_status);
 int ui_game_count(const pt_stats *stats);
 void ui_format_duration(uint64_t seconds, char *out, size_t out_size);
 void ui_format_date(uint64_t unix_seconds, char *out, size_t out_size);
