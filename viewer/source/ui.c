@@ -195,7 +195,7 @@ static void draw_rows(pt_gfx *g, const pt_stats *stats, int scroll, int games)
 static void draw_footer(pt_gfx *g, const char *toast)
 {
     const char *hint =
-        "UP/DOWN  scroll     TRIANGLE  export JSON     SQUARE  install/update plugin     CROSS  exit";
+        "UP/DOWN  scroll     TRIANGLE  export JSON     SQUARE  install/update plugin     PS button  close";
     gfx_rect(g, 80, 966, GFX_WIDTH - 160, 1, C_BORDER);
     gfx_text(g, 80, 992, 2, C_MUTED, hint);
     gfx_text(g, GFX_WIDTH - 80 - gfx_text_width("v1.0", 2), 992, 2, C_MUTED, "v1.0");

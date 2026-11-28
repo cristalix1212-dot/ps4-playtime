@@ -32,7 +32,10 @@ int gfx_init(pt_gfx *g)
     if (g->video < 0)
         return -1;
 
-    g->mem_size = FB_BYTES * 2u;
+    /* sceKernelAllocateDirectMemory requires len to be a multiple of the
+     * requested alignment.  FB_BYTES*2 is only 64 KiB aligned, so round it up
+     * to the 2 MiB direct-memory alignment. */
+    g->mem_size = (FB_BYTES * 2u + FB_ALIGN - 1u) & ~(size_t)(FB_ALIGN - 1u);
     rc = sceKernelAllocateDirectMemory(0, sceKernelGetDirectMemorySize(), g->mem_size,
                                        FB_ALIGN, 3, &g->mem_off);
     VLOG("dmem alloc=%x off=%llx\n", rc,

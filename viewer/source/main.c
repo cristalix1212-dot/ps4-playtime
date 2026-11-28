@@ -50,8 +50,12 @@ int main(void)
     VLOG("main start\n");
     if (gfx_init(&g) != 0)
     {
-        VLOG("gfx_init failed\n");
-        return 1;
+        VLOG("gfx_init failed; parking\n");
+        /* Orbis homebrew should not return from main on this toolchain: the
+         * libc exit path raises SIGSYS.  Keep the process alive so the system
+         * can close it cleanly from the PS button menu. */
+        for (;;)
+            sceKernelSleep(3600);
     }
     VLOG("gfx_init ok\n");
 
@@ -93,7 +97,11 @@ int main(void)
         }
 
         if (pressed & ORBIS_PAD_BUTTON_CROSS)
-            running = 0;
+        {
+            snprintf(toast, sizeof(toast), "Close OrbisPlaytime from the PS button menu.");
+            toast_until = now_ms() + 3500;
+            redraw = 1;
+        }
         if (pressed & ORBIS_PAD_BUTTON_UP)
         {
             if (scroll > 0)
@@ -153,6 +161,7 @@ int main(void)
     if (pad >= 0)
         scePadClose(pad);
     gfx_shutdown(&g);
-    return 0;
+    for (;;)
+        sceKernelSleep(3600);
 }
 

@@ -113,7 +113,7 @@ PRX также лежит отдельно в релизе: `playtime_tracker.pr
 | TRIANGLE | экспорт `/data/GoldHEN/playtime/playtime.json` |
 | SQUARE | установить/обновить плагин и прописать его в `plugins.ini` |
 | OPTIONS | перечитать статистику |
-| CROSS | выход |
+| PS button | закрыть приложение (штатное меню PS4) |
 
 ## Конфигурация
 
