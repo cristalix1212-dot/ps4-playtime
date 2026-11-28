@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.3 - 2026-11-28
+
+- Fixed `sceKernelAllocateDirectMemory` returning `0x80020016` (EINVAL): the
+  16.6 MiB framebuffer size is now rounded up to the required 2 MiB alignment.
+- Avoided the OpenOrbis libc exit path (`SIGSYS` on `return` from `main`):
+  the viewer now keeps the process alive and is closed from the PS button menu.
+- Added startup `[OrbisPlaytime]` klog diagnostics for the VideoOut/direct-memory
+  and pad/user/stats stages.
+
 ## 1.0.1 - 2026-11-28
 
 - Fixed viewer boot crash `PRX_SCE_MODULE_LOAD_ERROR` by bundling the required
