@@ -85,6 +85,22 @@ uint64_t pt_mono_ns(void) { return g_now_mono; }
 uint64_t pt_boot_ns(void) { return g_now_boot; }
 uint64_t pt_process_id(void) { return 42; }
 
+int scePthreadAttrInit(void *attr)
+{
+    (void)attr;
+    return 0;
+}
+int scePthreadAttrSetstacksize(void *attr, size_t size)
+{
+    (void)attr;
+    (void)size;
+    return 0;
+}
+int scePthreadAttrDestroy(void *attr)
+{
+    (void)attr;
+    return 0;
+}
 int scePthreadCreate(unsigned long *tid, const void *attr, void *fn, void *arg,
                      const char *name)
 {

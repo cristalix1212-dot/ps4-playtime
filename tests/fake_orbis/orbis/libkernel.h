@@ -6,6 +6,10 @@
 #include <stdint.h>
 
 typedef unsigned long OrbisPthread;
+typedef struct
+{
+    int reserved;
+} OrbisPthreadAttr;
 
 /* TCC used by the host tests does not expose the GCC atomic builtins.  The
  * test is single-threaded, so plain assignments are sufficient there. */
@@ -20,6 +24,9 @@ static int pt_fake_test_and_set(volatile int *p, int v)
 #define __sync_lock_release(p) ((*(p)) = 0)
 #endif
 
+int scePthreadAttrInit(OrbisPthreadAttr *attr);
+int scePthreadAttrSetstacksize(OrbisPthreadAttr *attr, size_t size);
+int scePthreadAttrDestroy(OrbisPthreadAttr *attr);
 int scePthreadCreate(OrbisPthread *tid, const void *attr, void *(*fn)(void *), void *arg,
                      const char *name);
 int scePthreadDetach(OrbisPthread tid);
