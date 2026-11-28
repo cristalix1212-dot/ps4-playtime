@@ -266,7 +266,7 @@ static void notify_resume(void)
     req.type = NotificationRequest;
     req.useIconImageUri = 1;
     req.targetId = -1;
-    strncpy(req.message, "OrbisPlaytime: resumed from rest mode",
+    strncpy(req.message, "OrbisPlaytime: привет-привет, я работаю (resume)",
             sizeof(req.message) - 1);
     strncpy(req.iconUri, "cxml://psnotification/tex_icon_system",
             sizeof(req.iconUri) - 1);
@@ -276,16 +276,13 @@ static void notify_resume(void)
 static void *checkpoint_thread(void *arg)
 {
     uint32_t elapsed = 0;
-    uint64_t base_delta;
-    uint64_t last_boot = pt_boot_ns();
-    uint64_t last_mono = pt_mono_ns();
+    uint64_t prev_boot = pt_boot_ns();
+    uint64_t prev_mono = pt_mono_ns();
 
     (void)arg;
-    base_delta = last_boot > last_mono ? last_boot - last_mono : 0;
-
     for (;;)
     {
-        uint64_t boot, mono, delta;
+        uint64_t boot, mono;
         uint32_t period = g_cfg.checkpoint_minutes * 60u;
         if (period == 0)
             period = 360;
@@ -298,12 +295,23 @@ static void *checkpoint_thread(void *arg)
 
         boot = pt_boot_ns();
         mono = pt_mono_ns();
-        delta = boot > mono ? boot - mono : 0;
-        if (delta > base_delta + 2000000000ull)
+        if (boot > prev_boot && mono > prev_mono)
         {
-            notify_resume();
-            base_delta = delta;
+            uint64_t boot_gap = boot - prev_boot;
+            uint64_t mono_gap = mono - prev_mono;
+
+            /* If BOOTTIME advanced much more than MONOTONIC, the console was
+             * in rest mode.  If MONOTONIC also advanced, it includes rest
+             * time, so shift the session start forward to exclude it. */
+            if (boot_gap > mono_gap + 2000000000ull)
+            {
+                if (mono_gap > 2000000000ull)
+                    g_session.start_mono += mono_gap;
+                notify_resume();
+            }
         }
+        prev_boot = boot;
+        prev_mono = mono;
 
         if (++elapsed >= period)
         {

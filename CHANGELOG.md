@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.1 — experimental - 2026-11-29
+
+- Resume notification now says the requested greeting:
+  `OrbisPlaytime: привет-привет, я работаю (resume)`.
+- On resume, if MONOTONIC also advanced during rest, the session start is
+  shifted forward by that gap so rest time is not counted as play time.
+- Session-start notification uses the same greeting.
+
 ## 0.10 — experimental - 2026-11-29
 
 - Viewer shows a LAST column (last session duration) next to total playtime and

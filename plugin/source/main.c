@@ -124,7 +124,7 @@ int32_t attr_public plugin_load(int32_t argc, const char *argv[])
     }
     {
         char note[128];
-        snprintf(note, sizeof(note), "OrbisPlaytime: tracking %s", title_id);
+        snprintf(note, sizeof(note), "OrbisPlaytime: привет-привет, я работаю (%s)", title_id);
         plugin_notify(note);
     }
 
