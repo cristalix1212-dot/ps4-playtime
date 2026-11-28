@@ -31,27 +31,34 @@ static int g_started;
 
 static int is_tracked_title(const char *id)
 {
-    static const char *const prefixes[] = {
-        "CUSA", "PPSA", "PCAS", "PLAS", "PCSG", "PCSH", "PCSE",
-        "PCJS", "PCSC", "PCSD", "PCSF", "PCSB", "PCSP", "PCSA",
-    };
+    size_t len = 0;
     size_t i;
 
     if (!id || !id[0])
         return 0;
-    if (strlen(id) != 9)
-        return 0;
-    if (strncmp(id, "NPXS", 4) == 0 || strncmp(id, "NPXX", 4) == 0)
-        return 0;
-    if (strncmp(id, "PLYT", 4) == 0) /* the viewer itself */
+
+    /* Bound the scan: proc_info gives a 16-byte field and unsigned/fake
+     * packages sometimes do not NUL-terminate it exactly where we expect. */
+    while (len < PT_TITLE_ID_MAX && id[len])
+        len++;
+    if (len < 4 || len >= PT_TITLE_ID_MAX)
         return 0;
 
-    for (i = 0; i < sizeof(prefixes) / sizeof(prefixes[0]); i++)
+    /* System applications are not games.  NPX* covers the shell and daemons;
+     * PLYT is this viewer.  Everything else is tracked, including unsigned
+     * packages with custom title ids (TEST..., BREW..., etc.). */
+    if (strncmp(id, "NPX", 3) == 0)
+        return 0;
+    if (strncmp(id, "PLYT", 4) == 0)
+        return 0;
+
+    for (i = 0; i < len; i++)
     {
-        if (strncmp(id, prefixes[i], 4) == 0)
-            return 1;
+        char c = id[i];
+        if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-'))
+            return 0;
     }
-    return 0;
+    return 1;
 }
 
 static void on_process_exit(void)

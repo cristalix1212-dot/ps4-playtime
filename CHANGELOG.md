@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.2 — experimental - 2026-11-28
+
+- Track unsigned/fake PKG builds with custom title ids. The old filter only
+  accepted CUSA/PPSA/PCAS/... prefixes, so TEST..., BREW... and other custom
+  ids were silently ignored. It now accepts any 4–15 character uppercase
+  alphanumeric id, except NPX* system apps and the PLYT viewer.
+- Visible version string bumped to v0.6.2.
+
 ## 0.6.1 — experimental - 2026-11-28
 
 - Moved the PRX status badge from the overscan-clipped right edge to x=1268 and
