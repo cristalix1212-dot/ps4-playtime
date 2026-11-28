@@ -195,13 +195,16 @@ static void draw_rows(pt_gfx *g, const pt_stats *stats, int scroll, int games)
 static void draw_footer(pt_gfx *g, const char *toast, int plugin_status)
 {
     const char *hint =
-        "UP/DOWN  scroll     TRIANGLE  export JSON     SQUARE  install/update plugin     PS button  close";
+        "UP/DOWN scroll   TRIANGLE JSON   SQUARE install   PS close";
     uint32_t dot = plugin_status == 2 ? C_GREEN : (plugin_status == 1 ? C_GOLD : 0x80F85149u);
+    const char *dot_text = plugin_status == 2 ? "ON" : (plugin_status == 1 ? "SET" : "NO");
     gfx_rect(g, 80, 966, GFX_WIDTH - 160, 1, C_BORDER);
     gfx_text(g, 80, 992, 2, C_MUTED, hint);
-    gfx_text(g, 1660, 992, 2, C_MUTED, "v0.6");
-    gfx_text(g, 1760, 992, 2, C_MUTED, "PRX");
-    gfx_rect(g, GFX_WIDTH - 92, 994, 14, 14, dot);
+    gfx_text(g, 1080, 992, 2, C_MUTED, "v0.6.1");
+    gfx_text(g, 1200, 992, 2, C_MUTED, "PRX");
+    /* Big, high-contrast badge inside the TV safe area. */
+    gfx_rect(g, 1268, 988, 24, 24, dot);
+    gfx_text(g, 1304, 992, 2, dot, dot_text);
 
     if (toast && toast[0])
     {

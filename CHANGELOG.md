@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1 — experimental - 2026-11-28
+
+- Moved the PRX status badge from the overscan-clipped right edge to x=1268 and
+  enlarged it to 24×24 with ON/SET/NO text, so it is obvious on a TV.
+- Shortened the footer hint so the version/PRX/status block does not overlap.
+- Logs the computed plugin status (`0=missing 1=installed 2=enabled`) and
+  plugin journal/end save failures to klog.
+
 ## 0.6 — experimental - 2026-11-28
 
 - Tracking reliability: fsync is now best-effort (some Orbis filesystems

@@ -286,7 +286,8 @@ int pt_session_start(const pt_config *cfg, const char *title_id, const char *nam
 
     /* A crash between here and the first checkpoint loses at most this
      * zero-length session, not the previous history. */
-    journal_store(&g_session, 0);
+    if (journal_store(&g_session, 0) != 0)
+        sceKernelDebugOutText(0, "[playtime] journal write failed at start\n");
 
     /* Keep the resident footprint bounded: the checkpoint routine needs only
      * a few KiB, so do not inherit a large default thread stack. */
@@ -344,6 +345,8 @@ void pt_session_end(void)
     saved = add_session_to_stats(&g_stats, g_session.title_id, g_session.name, active,
                                  g_session.start_wall, g_session.id,
                                  g_cfg.min_session_seconds);
+    sceKernelDebugOutText(0, saved == 0 ? "[playtime] session saved\n"
+                                        : "[playtime] session save failed\n");
     if (saved == 0)
         pt_file_unlink(PT_JOURNAL_PATH);
     /* If saving failed, session.bin stays and is recovered on the next start. */

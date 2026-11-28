@@ -84,6 +84,7 @@ int main(void)
             merged = pt_recover_pending(&stats, 30);
         VLOG("stats load=%x count=%u recovered=%x\n", src, stats.header.count, merged);
     }
+    VLOG("plugin status=%d (0=missing 1=installed 2=enabled)\n", pt_plugin_status());
 
     VLOG("entering loop\n");
     while (running)
