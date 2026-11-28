@@ -209,8 +209,16 @@ viewer/        homebrew-приложение (VideoOut + 8x8 шрифт)
 sdk/           минимальный vendored GoldHEN Plugin SDK (MIT)
 tests/         host-тесты
 tools/         генератор шрифта
-.github/       CI: сборка PKG и релиз
+ci/            готовый GitHub Actions workflow (см. ниже)
 ```
+
+### CI
+
+`ci/build.yml` — готовый workflow: host-тесты, сборка PRX+PKG в
+`openorbisofficial/toolchain`, артефакты и релиз по тегу. Скопируйте его в
+`.github/workflows/build.yml` и закоммитьте. Он вынесен из `.github/` только
+потому, что OAuth-токен, которым публиковался этот репозиторий, не имел
+scope `workflow`; на саму сборку это не влияет.
 
 ## Ограничения
 
