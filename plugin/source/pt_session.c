@@ -212,6 +212,7 @@ static int add_session_to_stats(pt_stats *stats, const char *title_id, const cha
     if (!rec)
         return -1;
     rec->total_seconds += seconds;
+    rec->last_session_seconds = seconds > 0xFFFFFFFFu ? 0xFFFFFFFFu : (uint32_t)seconds;
     if (rec->sessions < 0xFFFFFFFFu)
         rec->sessions++;
     if (start_wall > rec->last_played)
@@ -258,19 +259,57 @@ static int recover_journal(void)
     return 0;
 }
 
+static void notify_resume(void)
+{
+    static OrbisNotificationRequest req;
+    memset(&req, 0, sizeof(req));
+    req.type = NotificationRequest;
+    req.useIconImageUri = 1;
+    req.targetId = -1;
+    strncpy(req.message, "OrbisPlaytime: resumed from rest mode",
+            sizeof(req.message) - 1);
+    strncpy(req.iconUri, "cxml://psnotification/tex_icon_system",
+            sizeof(req.iconUri) - 1);
+    sceKernelSendNotificationRequest(0, &req, sizeof(req), 0);
+}
+
 static void *checkpoint_thread(void *arg)
 {
+    uint32_t elapsed = 0;
+    uint64_t base_delta;
+    uint64_t last_boot = pt_boot_ns();
+    uint64_t last_mono = pt_mono_ns();
+
     (void)arg;
+    base_delta = last_boot > last_mono ? last_boot - last_mono : 0;
+
     for (;;)
     {
-        uint32_t seconds = g_cfg.checkpoint_minutes * 60u;
-        if (seconds == 0)
-            seconds = 60;
-        sceKernelSleep(seconds);
+        uint64_t boot, mono, delta;
+        uint32_t period = g_cfg.checkpoint_minutes * 60u;
+        if (period == 0)
+            period = 360;
 
+        /* Wake once a second so a resume from rest mode is visible promptly.
+         * The disk checkpoint itself still happens only every period. */
+        sceKernelSleep(1);
         if (!g_session.active || g_session.finalized)
             break;
-        pt_session_checkpoint();
+
+        boot = pt_boot_ns();
+        mono = pt_mono_ns();
+        delta = boot > mono ? boot - mono : 0;
+        if (delta > base_delta + 2000000000ull)
+        {
+            notify_resume();
+            base_delta = delta;
+        }
+
+        if (++elapsed >= period)
+        {
+            elapsed = 0;
+            pt_session_checkpoint();
+        }
     }
     return NULL;
 }

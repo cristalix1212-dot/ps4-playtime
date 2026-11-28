@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10 — experimental - 2026-11-29
+
+- Viewer shows a LAST column (last session duration) next to total playtime and
+  session count. Old records show `--`. This makes it obvious whether a large
+  number is cumulative or was produced by one session.
+- Resume detection: the plugin wakes once a second (disk checkpoint still every
+  6 minutes) and compares CLOCK_BOOTTIME against CLOCK_MONOTONIC. After a rest
+  mode resume it shows `OrbisPlaytime: resumed from rest mode`.
+- If GoldHEN reloads the PRX, the existing `OrbisPlaytime: tracking ...`
+  notification appears again, confirming the plugin is active.
+
 ## 0.9 — experimental - 2026-11-28
 
 - Viewer resolves game names from `/system_data/priv/mms/app.db`

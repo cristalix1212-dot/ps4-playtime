@@ -64,6 +64,9 @@ int pt_recover_pending(pt_stats *stats, uint32_t min_seconds)
     if (!rec)
         return 0;
     rec->total_seconds += j.active_seconds;
+    rec->last_session_seconds = j.active_seconds > 0xFFFFFFFFu
+                                    ? 0xFFFFFFFFu
+                                    : (uint32_t)j.active_seconds;
     if (rec->sessions < 0xFFFFFFFFu)
         rec->sessions++;
     if (j.start_wall > rec->last_played)

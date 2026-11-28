@@ -189,8 +189,9 @@ static void draw_table_header(pt_gfx *g)
 {
     gfx_text(g, 104, 318, 2, C_MUTED, "GAME");
     gfx_text(g, 1120, 318, 2, C_MUTED, "PLAYTIME");
-    gfx_text(g, 1370, 318, 2, C_MUTED, "SESSIONS");
-    gfx_text(g, 1570, 318, 2, C_MUTED, "LAST PLAYED");
+    gfx_text(g, 1260, 318, 2, C_MUTED, "LAST");
+    gfx_text(g, 1420, 318, 2, C_MUTED, "SESSIONS");
+    gfx_text(g, 1620, 318, 2, C_MUTED, "LAST PLAYED");
     gfx_rect(g, 80, 350, GFX_WIDTH - 160, 1, C_BORDER);
 }
 
@@ -227,10 +228,19 @@ static void draw_rows(pt_gfx *g, const pt_stats *stats, int scroll, int games)
 
         ui_format_duration(r->total_seconds, dur, sizeof(dur));
         gfx_text(g, 1120, y + 18, 3, C_GREEN, dur);
+        if (r->last_session_seconds)
+        {
+            ui_format_duration(r->last_session_seconds, dur, sizeof(dur));
+            gfx_text(g, 1260, y + 18, 2, C_TEXT, dur);
+        }
+        else
+        {
+            gfx_text(g, 1260, y + 18, 2, C_MUTED, "--");
+        }
         snprintf(sess, sizeof(sess), "%u", r->sessions);
-        gfx_text(g, 1370, y + 18, 3, C_TEXT, sess);
+        gfx_text(g, 1420, y + 18, 3, C_TEXT, sess);
         ui_format_date(r->last_played, date, sizeof(date));
-        gfx_text(g, 1570, y + 18, 2, C_MUTED, date);
+        gfx_text(g, 1620, y + 18, 2, C_MUTED, date);
     }
 }
 
@@ -242,7 +252,7 @@ static void draw_footer(pt_gfx *g, const char *toast, int plugin_status)
     const char *dot_text = plugin_status == 2 ? "ON" : (plugin_status == 1 ? "SET" : "NO");
     gfx_rect(g, 80, 966, GFX_WIDTH - 160, 1, C_BORDER);
     gfx_text(g, 80, 992, 2, C_MUTED, hint);
-    gfx_text(g, 1080, 992, 2, C_MUTED, "v0.9");
+    gfx_text(g, 1080, 992, 2, C_MUTED, "v0.10");
     gfx_text(g, 1200, 992, 2, C_MUTED, "PRX");
     /* Big, high-contrast badge inside the TV safe area. */
     gfx_rect(g, 1268, 988, 24, 24, dot);
@@ -377,6 +387,7 @@ overflow:
     snprintf(msg, msg_size, "JSON export too large.");
     return -1;
 }
+
 
 
 

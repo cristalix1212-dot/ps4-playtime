@@ -73,7 +73,7 @@ typedef struct __attribute__((packed)) pt_record
     char name[PT_NAME_MAX];
     uint64_t total_seconds;
     uint32_t sessions;
-    uint32_t reserved;
+    uint32_t last_session_seconds; /* 0 = unknown (old record) */
     uint64_t last_played; /* Unix seconds, start of the most recent session */
 } pt_record;
 
