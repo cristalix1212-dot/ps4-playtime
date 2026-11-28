@@ -1,6 +1,8 @@
 # Changelog
 
-## 1.0.5 - 2026-11-28
+## 0.5 — experimental (not recommended) - 2026-11-28
+
+This GitHub release was relabeled from 1.0.5 to 0.5. Treat it as a test build.
 
 - Fixed `SIGBUS`/general-protection fault at the first `movaps` in
   `plugin_load`: GoldHEN's loader calls plugin entry points with a stack that
