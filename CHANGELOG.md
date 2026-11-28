@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7 — experimental - 2026-11-28
+
+- Development indicator: the plugin sends a PS4 notification
+  `OrbisPlaytime: tracking <TITLEID>` when a session actually starts. This
+  proves the PRX is loaded into the game process.
+- Default checkpoint reduced to 1 minute for the experimental build, so a
+  short game session killed without atexit still leaves a recoverable value.
+  Set `checkpoint_minutes=10` in config.ini for the low-wear profile.
+- Viewer keeps the visible PRX badge and orphaned-journal recovery.
+
 ## 0.6.2 — experimental - 2026-11-28
 
 - Track unsigned/fake PKG builds with custom title ids. The old filter only

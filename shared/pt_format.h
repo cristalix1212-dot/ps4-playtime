@@ -46,7 +46,10 @@
 
 /* Defaults; config.ini may override checkpoint_minutes, max_records and
  * min_session_seconds.  The parser clamps all of them. */
-#define PT_DEFAULT_CHECKPOINT_MIN 10u
+/* One minute while the tracker is still experimental: if a game is killed
+ * without atexit, the viewer then has a recent journal value to recover.
+ * Set checkpoint_minutes=10 in config.ini for the low-wear release profile. */
+#define PT_DEFAULT_CHECKPOINT_MIN 1u
 #define PT_MIN_CHECKPOINT_MIN      1u
 #define PT_MAX_CHECKPOINT_MIN     60u
 #define PT_DEFAULT_MIN_SESSION    30u

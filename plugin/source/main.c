@@ -28,6 +28,22 @@ attr_public uint32_t g_pluginVersion = 0x00000100; /* 1.00 */
 
 static int g_atexit_registered;
 static int g_started;
+static OrbisNotificationRequest g_notify;
+
+/* Temporary development indicator: a normal PS4 notification when the
+ * plugin actually starts a session.  It proves the PRX was loaded into the
+ * game process.  A persistent in-game dot would require a flip/render hook. */
+static void plugin_notify(const char *text)
+{
+    memset(&g_notify, 0, sizeof(g_notify));
+    g_notify.type = NotificationRequest;
+    g_notify.useIconImageUri = 1;
+    g_notify.targetId = -1;
+    strncpy(g_notify.message, text, sizeof(g_notify.message) - 1);
+    strncpy(g_notify.iconUri, "cxml://psnotification/tex_icon_system",
+            sizeof(g_notify.iconUri) - 1);
+    sceKernelSendNotificationRequest(0, &g_notify, sizeof(g_notify), 0);
+}
 
 static int is_tracked_title(const char *id)
 {
@@ -104,6 +120,11 @@ int32_t attr_public plugin_load(int32_t argc, const char *argv[])
         klog("[playtime] session_start=%d\n", started);
         if (!started)
             return 1;
+    }
+    {
+        char note[128];
+        snprintf(note, sizeof(note), "OrbisPlaytime: tracking %s", title_id);
+        plugin_notify(note);
     }
 
     if (!g_atexit_registered)
