@@ -1,9 +1,8 @@
 #include "pt_format.h"
 #include "pt_platform.h"
 
-#include <errno.h>
-#include <fcntl.h>
 #include <orbis/libkernel.h>
+#include <stdio.h>
 #include <string.h>
 #include <sys/time.h>
 #include <time.h>
@@ -13,51 +12,37 @@
 #define CLOCK_BOOTTIME 7
 #endif
 
+/* Use the libc/Fios path here, not raw sceKernelOpen.  GoldHEN plugins that
+ * write /data (frame_logger, VCFG, ...) use fopen; the raw kernel file API is
+ * not reliable from a sandboxed game process. */
 int pt_file_read(const char *path, void *buf, size_t cap, size_t *out_len)
 {
-    int fd;
-    size_t total = 0;
+    FILE *f;
+    size_t got;
 
     if (out_len)
         *out_len = 0;
     if (!path || !buf || cap == 0)
         return -1;
 
-    fd = sceKernelOpen(path, O_RDONLY, 0);
-    if (fd < 0)
+    f = fopen(path, "rb");
+    if (!f)
         return 1; /* absent, unreadable, or sandboxed: all mean "no data" */
 
-    while (total < cap)
+    got = fread(buf, 1, cap, f);
+    if (ferror(f))
     {
-        ssize_t got = (ssize_t)sceKernelRead(fd, (uint8_t *)buf + total, cap - total);
-        if (got < 0)
-        {
-            sceKernelClose(fd);
-            return -1;
-        }
-        if (got == 0)
-            break;
-        total += (size_t)got;
+        fclose(f);
+        return -1;
     }
-
-    sceKernelClose(fd);
-
-    if (total == cap)
+    if (got == cap && fgetc(f) != EOF)
     {
-        /* Probe one byte to distinguish exact fit from truncation. */
-        uint8_t probe;
-        fd = sceKernelOpen(path, O_RDONLY, 0);
-        if (fd >= 0)
-        {
-            size_t got = sceKernelRead(fd, &probe, 1);
-            sceKernelClose(fd);
-            if (got != 0)
-                return -1;
-        }
+        fclose(f);
+        return -1; /* file is larger than the caller's buffer */
     }
-
+    fclose(f);
     if (out_len)
-        *out_len = total;
+        *out_len = got;
     return 0;
 }
 
@@ -65,7 +50,7 @@ int pt_dir_ensure(const char *path)
 {
     if (!path)
         return -1;
-    /* EEXIST is normal; the subsequent open/write is the real test. */
+    /* EEXIST is normal; the subsequent fopen is the real test. */
     sceKernelMkdir(path, 0777);
     return 0;
 }
@@ -74,26 +59,13 @@ int pt_file_unlink(const char *path)
 {
     if (!path)
         return -1;
-    return sceKernelUnlink(path) == 0 ? 0 : -1;
-}
-
-int pt_file_exists(const char *path)
-{
-    int fd;
-    if (!path)
-        return 0;
-    fd = sceKernelOpen(path, O_RDONLY, 0);
-    if (fd < 0)
-        return 0;
-    sceKernelClose(fd);
-    return 1;
+    return remove(path) == 0 ? 0 : -1;
 }
 
 int pt_file_write_atomic(const char *path, const char *tmp, const void *buf, size_t len)
 {
-    int fd;
-    size_t done = 0;
-    const uint8_t *p = (const uint8_t *)buf;
+    FILE *f;
+    int ok = 0;
 
     if (!path || !tmp || (!buf && len))
         return -1;
@@ -101,42 +73,47 @@ int pt_file_write_atomic(const char *path, const char *tmp, const void *buf, siz
     if (pt_dir_ensure(PT_DIR) != 0)
         return -1;
 
-    sceKernelUnlink(tmp);
-    fd = sceKernelOpen(tmp, O_WRONLY | O_CREAT | O_TRUNC, 0777);
-    if (fd < 0)
+    remove(tmp);
+    f = fopen(tmp, "wb");
+    if (!f)
         return -1;
 
-    while (done < len)
+    if (len == 0 || fwrite(buf, 1, len, f) == len)
+        ok = 1;
+    if (fflush(f) != 0)
+        ok = 0;
+    if (fclose(f) != 0)
+        ok = 0;
+    if (!ok)
     {
-        ssize_t put = (ssize_t)sceKernelWrite(fd, p + done, len - done);
-        if (put <= 0)
-        {
-            sceKernelClose(fd);
-            sceKernelUnlink(tmp);
-            return -1;
-        }
-        done += (size_t)put;
+        remove(tmp);
+        return -1;
     }
 
-    /* fsync is best effort: some Orbis filesystems return ENOTSUP even though
-     * the data is already in the page cache.  Treating that as a fatal error
-     * would silently disable all tracking. */
-    sceKernelFsync(fd);
-    sceKernelClose(fd);
-
-    if (sceKernelRename(tmp, path) != 0)
+    if (rename(tmp, path) != 0)
     {
         /* Some Orbis rename implementations refuse to replace an existing
-         * target.  Remove it and retry once; this is only a fallback, so a
-         * power loss in this tiny window can lose the previous generation. */
-        sceKernelUnlink(path);
-        if (sceKernelRename(tmp, path) != 0)
+         * target.  Remove it and retry once; this fallback is not atomic. */
+        remove(path);
+        if (rename(tmp, path) != 0)
         {
-            sceKernelUnlink(tmp);
+            remove(tmp);
             return -1;
         }
     }
     return 0;
+}
+
+int pt_file_exists(const char *path)
+{
+    FILE *f;
+    if (!path)
+        return 0;
+    f = fopen(path, "rb");
+    if (!f)
+        return 0;
+    fclose(f);
+    return 1;
 }
 
 uint64_t pt_wall_seconds(void)

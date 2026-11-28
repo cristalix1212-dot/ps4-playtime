@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.1 — experimental - 2026-11-28
+
+- File I/O switched from raw `sceKernelOpen` to libc `fopen/fwrite/rename`,
+  matching frame_logger/VCFG. The raw kernel path is unreliable from a
+  sandboxed game process and could silently fail while the notification still
+  appeared.
+- Checkpoint thread now uses default pthread attributes (like VCFG), not a
+  custom reduced stack; the custom attr path could fail on the GoldHEN loader.
+- Logs `[playtime] checkpoint thread started/failed`.
+
 ## 0.7 — experimental - 2026-11-28
 
 - Development indicator: the plugin sends a PS4 notification

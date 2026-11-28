@@ -240,9 +240,7 @@ static void *checkpoint_thread(void *arg)
 int pt_session_start(const pt_config *cfg, const char *title_id, const char *name)
 {
     int rc;
-    int have_attr = 0;
     OrbisPthread tid;
-    OrbisPthreadAttr attr;
 
     if (!cfg || !valid_title_id(title_id))
         return 0;
@@ -289,21 +287,18 @@ int pt_session_start(const pt_config *cfg, const char *title_id, const char *nam
     if (journal_store(&g_session, 0) != 0)
         sceKernelDebugOutText(0, "[playtime] journal write failed at start\n");
 
-    /* Keep the resident footprint bounded: the checkpoint routine needs only
-     * a few KiB, so do not inherit a large default thread stack. */
-    if (scePthreadAttrInit(&attr) == 0)
-    {
-        if (scePthreadAttrSetstacksize(&attr, 64 * 1024) == 0)
-            have_attr = 1;
-    }
-    if (scePthreadCreate(&tid, have_attr ? &attr : NULL, checkpoint_thread, NULL,
-                         "playtime_ckpt") == 0)
+    /* Use the default thread attributes, like VCFG/frame_logger.  A custom
+     * attr with a reduced stack was not portable on the GoldHEN loader. */
+    if (scePthreadCreate(&tid, NULL, checkpoint_thread, NULL, "playtime_ckpt") == 0)
     {
         g_session.thread_started = 1;
         scePthreadDetach(tid);
+        sceKernelDebugOutText(0, "[playtime] checkpoint thread started\n");
     }
-    if (have_attr)
-        scePthreadAttrDestroy(&attr);
+    else
+    {
+        sceKernelDebugOutText(0, "[playtime] checkpoint thread failed\n");
+    }
     return 1;
 }
 
