@@ -16,9 +16,12 @@
 #include "pt_session.h"
 #include "pt_platform.h"
 
+#include <fcntl.h>
 #include <orbis/libkernel.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/file.h>
+#include <unistd.h>
 
 #define LOCK_TIMEOUT_US 2000000
 #define LOCK_POLL_US    1000
@@ -40,7 +43,42 @@ static pt_stats g_stats;
 static pt_session g_session;
 static pt_config g_cfg;
 static volatile int g_lock;
+static int g_instance_fd = -1;
 static char g_bad_path[96];
+
+/* GoldHEN can inject [default] plugins into more than the main game process.
+ * Without this, several local processes would each add their own session to
+ * the same title.  Keep one exclusive flock for the lifetime of the tracker;
+ * the kernel drops it automatically when the process dies. */
+static int instance_lock_take(void)
+{
+    int fd;
+
+    pt_dir_ensure(PT_DIR);
+    fd = open(PT_DIR "/tracker.lock", O_RDWR | O_CREAT, 0666);
+    if (fd < 0)
+    {
+        sceKernelDebugOutText(0, "[playtime] instance lock open failed\n");
+        return 0;
+    }
+    if (flock(fd, LOCK_EX | LOCK_NB) != 0)
+    {
+        close(fd);
+        sceKernelDebugOutText(0, "[playtime] instance lock busy or unsupported\n");
+        return 0;
+    }
+    g_instance_fd = fd;
+    return 1;
+}
+
+static void instance_lock_drop(void)
+{
+    if (g_instance_fd >= 0)
+    {
+        close(g_instance_fd);
+        g_instance_fd = -1;
+    }
+}
 
 static int lock_take(uint32_t timeout_us)
 {
@@ -264,11 +302,18 @@ int pt_session_start(const pt_config *cfg, const char *title_id, const char *nam
     g_stats.header.header_size = PT_STATS_HEADER_SIZE;
     g_stats.header.record_size = PT_RECORD_SIZE;
 
-    if (!lock_take(LOCK_TIMEOUT_US))
+    if (!instance_lock_take())
         return 0;
+
+    if (!lock_take(LOCK_TIMEOUT_US))
+    {
+        instance_lock_drop();
+        return 0;
+    }
     if (recover_journal() != 0)
     {
         lock_drop();
+        instance_lock_drop();
         return 0;
     }
     lock_drop();
@@ -347,6 +392,7 @@ void pt_session_end(void)
     /* If saving failed, session.bin stays and is recovered on the next start. */
     g_session.active = 0;
     lock_drop();
+    instance_lock_drop();
 }
 
 int pt_session_is_active(void)

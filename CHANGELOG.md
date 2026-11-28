@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.1 — experimental - 2026-11-28
+
+- Single-instance `flock` on `/data/GoldHEN/playtime/tracker.lock`. GoldHEN
+  can inject `[default]` plugins into local game processes as well as the main
+  `eboot.bin`; each instance used to add its own time. Only the first process
+  now owns the tracker.
+- Optional name override `/data/GoldHEN/playtime/names.ini`:
+  `CUSA00557=The Last of Us Remastered`.
+- Viewer name fallback for sessions whose stored name is just the title id.
+
 ## 0.8 — experimental - 2026-11-28
 
 - Default checkpoint restored to 6 minutes (config `checkpoint_minutes`).

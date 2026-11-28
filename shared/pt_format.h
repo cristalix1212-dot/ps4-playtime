@@ -126,6 +126,9 @@ int pt_read_title_name(const char *title_id, char *out, size_t out_size);
 /* Same, but only the installed-app metadata paths (safe inside the viewer,
  * where /app0 belongs to the viewer itself). */
 int pt_read_meta_title_name(const char *title_id, char *out, size_t out_size);
+/* Optional human-edited /data/GoldHEN/playtime/names.ini:
+ *   CUSA00557=The Last of Us Remastered */
+int pt_read_name_override(const char *title_id, char *out, size_t out_size);
 
 #if defined(__cplusplus)
 }

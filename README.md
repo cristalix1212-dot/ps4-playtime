@@ -1,6 +1,6 @@
-﻿# OrbisPlaytime
+# OrbisPlaytime
 
-> **0.8 — experimental / not recommended yet.** Это тестовая сборка, а не
+> **0.8.1 — experimental / not recommended yet.** Это тестовая сборка, а не
 > стабильный релиз. Перед установкой удалите старый
 > `playtime_tracker.prx` из `[default]` в `/data/GoldHEN/plugins.ini`: прежняя
 > версия могла ронять приложения из-за невыровненного стека.
@@ -135,6 +135,14 @@ min_session_seconds=30
 Файл читается один раз при загрузке плагина. Изменения — со следующего запуска
 игры. Каталог `/data/GoldHEN/playtime/` создаётся автоматически.
 
+Если у игры нет нормального `TITLE` в `param.sfo`, можно задать имя вручную в
+`/data/GoldHEN/playtime/names.ini`:
+
+```ini
+CUSA00557=The Last of Us Remastered
+CUSA12345=My Unsigned Build
+```
+
 ## Данные
 
 ```
@@ -249,6 +257,7 @@ MIT. Vendored GoldHEN Plugin SDK — MIT, см. `sdk/LICENSE`.
 репозиторий не входит.
 `libc.prx`/`libSceFios2.prx` обязательны в `sce_module/`: без них PS4
 завершает homebrew с `PRX_SCE_MODULE_LOAD_ERROR` ещё до `main`.
+
 
 
 

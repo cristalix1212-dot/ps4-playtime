@@ -99,6 +99,59 @@ static int try_sfo_path(const char *path, char *out, size_t out_size)
     return pt_sfo_title((const uint8_t *)g_sfo_buf, len, out, out_size);
 }
 
+int pt_read_name_override(const char *title_id, char *out, size_t out_size)
+{
+    FILE *f;
+    char line[256];
+
+    if (!title_id || !out || out_size == 0)
+        return 0;
+    out[0] = '\0';
+    f = fopen(PT_DIR "/names.ini", "rb");
+    if (!f)
+        return 0;
+
+    while (fgets(line, sizeof(line), f))
+    {
+        char *p = line;
+        char *eq;
+        char *end;
+        size_t n;
+
+        while (*p == ' ' || *p == '\t')
+            p++;
+        if (*p == ';' || *p == '#' || *p == '\0')
+            continue;
+        eq = strchr(p, '=');
+        if (!eq || eq == p)
+            continue;
+        *eq = '\0';
+        end = eq - 1;
+        while (end >= p && (*end == ' ' || *end == '\t'))
+            *end-- = '\0';
+        if (strcmp(p, title_id) != 0)
+            continue;
+
+        p = eq + 1;
+        while (*p == ' ' || *p == '\t')
+            p++;
+        end = p + strlen(p);
+        while (end > p && (end[-1] == '\n' || end[-1] == '\r' || end[-1] == ' ' ||
+                           end[-1] == '\t'))
+            end--;
+        *end = '\0';
+        n = strlen(p);
+        if (n >= out_size)
+            n = out_size - 1;
+        memcpy(out, p, n);
+        out[n] = '\0';
+        fclose(f);
+        return out[0] ? 1 : 0;
+    }
+    fclose(f);
+    return 0;
+}
+
 int pt_read_meta_title_name(const char *title_id, char *out, size_t out_size)
 {
     static const char *const patterns[] = {
@@ -113,6 +166,8 @@ int pt_read_meta_title_name(const char *title_id, char *out, size_t out_size)
     out[0] = '\0';
     if (!valid_title_id(title_id))
         return 0;
+    if (pt_read_name_override(title_id, out, out_size))
+        return 1;
 
     for (i = 0; i < sizeof(patterns) / sizeof(patterns[0]); i++)
     {
@@ -131,6 +186,8 @@ int pt_read_title_name(const char *title_id, char *out, size_t out_size)
     out[0] = '\0';
     if (!valid_title_id(title_id))
         return 0;
+    if (pt_read_name_override(title_id, out, out_size))
+        return 1;
 
     /* /app0 is the correct app root inside the game process. */
     if (try_sfo_path("/app0/sce_sys/param.sfo", out, out_size))
