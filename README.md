@@ -81,6 +81,9 @@ OrbisPlaytime.pkg (viewer, отдельный процесс)
 
 ## Установка
 
+Готовые файлы: [OrbisPlaytime.pkg](https://github.com/cristalix1212-dot/ps4-playtime/releases/latest/download/OrbisPlaytime.pkg)
+и [playtime_tracker.prx](https://github.com/cristalix1212-dot/ps4-playtime/releases/latest/download/playtime_tracker.prx).
+
 Нужен GoldHEN 2.3+ с включённой загрузкой плагинов.
 
 1. Установите `OrbisPlaytime.pkg` (GoldHEN → Debug Settings → Package Installer,
