@@ -1,0 +1,345 @@
+/*
+ * Session accounting.
+ *
+ * The hot path is event driven: plugin_load starts one interval, the optional
+ * helper thread wakes every checkpoint_minutes and rewrites only the 128-byte
+ * journal, and process exit finalizes once.  There is no polling of the game
+ * and no disk I/O while the game is running apart from that rare checkpoint.
+ *
+ * Rest mode: CLOCK_MONOTONIC on Orbis/FreeBSD stops while the system is in
+ * standby, so "mono now - mono start" is exactly the awake/play time.  We also
+ * sample CLOCK_BOOTTIME at start up for diagnostics, but never add it to the
+ * total.  If a future firmware changes that clock domain, CLOCK_BOOTTIME is
+ * available for a migration; the journal keeps the wall-clock start so no
+ * data is lost either way.
+ */
+#include "pt_session.h"
+#include "pt_platform.h"
+
+#include <orbis/libkernel.h>
+#include <stdio.h>
+#include <string.h>
+
+#define LOCK_TIMEOUT_US 2000000
+#define LOCK_POLL_US    1000
+
+typedef struct pt_session
+{
+    int active;
+    int finalized;
+    int thread_started;
+    uint64_t id;
+    char title_id[PT_TITLE_ID_MAX];
+    char name[PT_NAME_MAX];
+    uint64_t start_wall;
+    uint64_t start_mono;
+    uint64_t start_boot;
+} pt_session;
+
+static pt_stats g_stats;
+static pt_session g_session;
+static pt_config g_cfg;
+static volatile int g_lock;
+static char g_bad_path[96];
+
+static int lock_take(uint32_t timeout_us)
+{
+    uint32_t waited = 0;
+    while (__sync_lock_test_and_set(&g_lock, 1))
+    {
+        if (waited >= timeout_us)
+            return 0;
+        sceKernelUsleep(LOCK_POLL_US);
+        waited += LOCK_POLL_US;
+    }
+    return 1;
+}
+
+static void lock_drop(void)
+{
+    __sync_lock_release(&g_lock);
+}
+
+static void copy_str(char *dst, size_t dst_size, const char *src)
+{
+    size_t i = 0;
+    if (!dst || dst_size == 0)
+        return;
+    if (src)
+    {
+        while (src[i] && i + 1 < dst_size)
+        {
+            dst[i] = src[i];
+            i++;
+        }
+    }
+    dst[i] = '\0';
+}
+
+static int valid_title_id(const char *id)
+{
+    size_t i;
+    if (!id)
+        return 0;
+    for (i = 0; i < PT_TITLE_ID_MAX && id[i]; i++)
+    {
+        char c = id[i];
+        if (!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '-'))
+            return 0;
+    }
+    return i >= 4 && i < PT_TITLE_ID_MAX;
+}
+
+static uint32_t journal_crc(const pt_journal *j)
+{
+    pt_journal tmp = *j;
+    tmp.crc = 0;
+    return pt_crc32(&tmp, sizeof(tmp));
+}
+
+static int journal_load(pt_journal *out)
+{
+    size_t len = 0;
+    int rc = pt_file_read(PT_JOURNAL_PATH, out, sizeof(*out), &len);
+    if (rc != 0)
+        return rc;
+    if (len != sizeof(*out) || out->magic != PT_JOURNAL_MAGIC ||
+        out->version != PT_FORMAT_VERSION)
+        return -1;
+    if (journal_crc(out) != out->crc)
+        return -1;
+    out->title_id[PT_TITLE_ID_MAX - 1] = '\0';
+    out->name[PT_NAME_MAX - 1] = '\0';
+    return 0;
+}
+
+static int journal_store(const pt_session *s, uint64_t active_seconds)
+{
+    pt_journal j;
+    memset(&j, 0, sizeof(j));
+    j.magic = PT_JOURNAL_MAGIC;
+    j.version = PT_FORMAT_VERSION;
+    j.id = s->id;
+    copy_str(j.title_id, sizeof(j.title_id), s->title_id);
+    copy_str(j.name, sizeof(j.name), s->name);
+    j.start_wall = s->start_wall;
+    j.last_wall = pt_wall_seconds();
+    j.active_seconds = active_seconds;
+    j.crc = journal_crc(&j);
+    return pt_file_write_atomic(PT_JOURNAL_PATH, PT_JOURNAL_TMP, &j, sizeof(j));
+}
+
+static uint64_t session_active_seconds(const pt_session *s)
+{
+    uint64_t now, wall;
+    if (!s)
+        return 0;
+
+    now = pt_mono_ns();
+    if (now && s->start_mono && now >= s->start_mono)
+        return (now - s->start_mono) / 1000000000ull;
+
+    /* CLOCK_MONOTONIC unavailable: wall time is the only fallback.  In that
+     * case a rest-mode interval can be overcounted; this path is not expected
+     * on Orbis, but it keeps the plugin alive if a firmware stubs the clock. */
+    wall = pt_wall_seconds();
+    if (wall >= s->start_wall)
+        return wall - s->start_wall;
+    return 0;
+}
+
+static uint64_t make_id(uint64_t wall, uint64_t mono)
+{
+    uint64_t id = (wall * 1000000000ull) ^ (pt_process_id() << 32) ^ (mono & 0xffffffffull);
+    return id ? id : 1;
+}
+
+static void preserve_bad_stats(void)
+{
+    snprintf(g_bad_path, sizeof(g_bad_path), "%s", PT_DIR "/playtime.bin.bad");
+    sceKernelRename(PT_STATS_PATH, g_bad_path);
+}
+
+static int add_session_to_stats(pt_stats *stats, const char *title_id, const char *name,
+                                uint64_t seconds, uint64_t start_wall, uint64_t id,
+                                uint32_t min_seconds)
+{
+    pt_record *rec;
+
+    if (seconds < min_seconds || seconds == 0)
+        return 0; /* nothing worth persisting; the journal can be dropped */
+
+    stats->header.last_merged_id = id;
+    rec = pt_stats_get(stats, title_id, name);
+    if (!rec)
+        return -1;
+    rec->total_seconds += seconds;
+    if (rec->sessions < 0xFFFFFFFFu)
+        rec->sessions++;
+    if (start_wall > rec->last_played)
+        rec->last_played = start_wall;
+    return pt_stats_save(stats);
+}
+
+static int recover_journal(void)
+{
+    pt_journal j;
+    int rc;
+    int saved;
+
+    rc = journal_load(&j);
+    if (rc == 1)
+        return 0;
+    if (rc != 0)
+    {
+        /* Corrupt journal: keep it for inspection, never let it block play. */
+        sceKernelRename(PT_JOURNAL_PATH, PT_DIR "/session.bin.bad");
+        return 0;
+    }
+
+    if (j.id == 0 || j.id == g_stats.header.last_merged_id)
+    {
+        pt_file_unlink(PT_JOURNAL_PATH);
+        return 0;
+    }
+
+    if (!valid_title_id(j.title_id))
+    {
+        pt_file_unlink(PT_JOURNAL_PATH);
+        return 0;
+    }
+
+    saved = add_session_to_stats(&g_stats, j.title_id, j.name, j.active_seconds, j.start_wall,
+                                 j.id, g_cfg.min_session_seconds);
+    if (saved != 0)
+    {
+        /* Keep the journal: the next launch can retry instead of losing it. */
+        return -1;
+    }
+    pt_file_unlink(PT_JOURNAL_PATH);
+    return 0;
+}
+
+static void *checkpoint_thread(void *arg)
+{
+    (void)arg;
+    for (;;)
+    {
+        uint32_t seconds = g_cfg.checkpoint_minutes * 60u;
+        if (seconds == 0)
+            seconds = 60;
+        sceKernelSleep(seconds);
+
+        if (!g_session.active || g_session.finalized)
+            break;
+        pt_session_checkpoint();
+    }
+    return NULL;
+}
+
+int pt_session_start(const pt_config *cfg, const char *title_id, const char *name)
+{
+    int rc;
+    OrbisPthread tid;
+
+    if (!cfg || !valid_title_id(title_id))
+        return 0;
+
+    memset(&g_session, 0, sizeof(g_session));
+    g_cfg = *cfg;
+
+    rc = pt_stats_load(&g_stats);
+    if (rc == -2)
+        return 0; /* file from a newer version: do not overwrite it */
+    if (rc == 1)
+        memset(&g_stats, 0, sizeof(g_stats));
+    else if (rc != 0)
+    {
+        preserve_bad_stats();
+        memset(&g_stats, 0, sizeof(g_stats));
+    }
+
+    g_stats.header.magic = PT_STATS_MAGIC;
+    g_stats.header.version = PT_FORMAT_VERSION;
+    g_stats.header.header_size = PT_STATS_HEADER_SIZE;
+    g_stats.header.record_size = PT_RECORD_SIZE;
+
+    if (!lock_take(LOCK_TIMEOUT_US))
+        return 0;
+    if (recover_journal() != 0)
+    {
+        lock_drop();
+        return 0;
+    }
+    lock_drop();
+
+    g_session.active = 1;
+    g_session.finalized = 0;
+    g_session.start_wall = pt_wall_seconds();
+    g_session.start_mono = pt_mono_ns();
+    g_session.start_boot = pt_boot_ns();
+    g_session.id = make_id(g_session.start_wall, g_session.start_mono);
+    copy_str(g_session.title_id, sizeof(g_session.title_id), title_id);
+    copy_str(g_session.name, sizeof(g_session.name), name && name[0] ? name : title_id);
+
+    /* A crash between here and the first checkpoint loses at most this
+     * zero-length session, not the previous history. */
+    journal_store(&g_session, 0);
+
+    if (scePthreadCreate(&tid, NULL, checkpoint_thread, NULL, "playtime_ckpt") == 0)
+    {
+        g_session.thread_started = 1;
+        scePthreadDetach(tid);
+    }
+    return 1;
+}
+
+void pt_session_checkpoint(void)
+{
+    uint64_t active;
+    if (!lock_take(LOCK_TIMEOUT_US))
+        return;
+    if (!g_session.active || g_session.finalized)
+    {
+        lock_drop();
+        return;
+    }
+    active = session_active_seconds(&g_session);
+    journal_store(&g_session, active);
+    lock_drop();
+}
+
+void pt_session_end(void)
+{
+    uint64_t active;
+    int saved;
+
+    if (!g_session.active)
+        return;
+    if (!lock_take(LOCK_TIMEOUT_US))
+        return; /* leave the journal for the next launch */
+    if (g_session.finalized)
+    {
+        lock_drop();
+        return;
+    }
+    g_session.finalized = 1;
+    active = session_active_seconds(&g_session);
+    /* Make the final value durable first.  If the aggregate save then fails,
+     * the next launch recovers this exact duration. */
+    journal_store(&g_session, active);
+
+    saved = add_session_to_stats(&g_stats, g_session.title_id, g_session.name, active,
+                                 g_session.start_wall, g_session.id,
+                                 g_cfg.min_session_seconds);
+    if (saved == 0)
+        pt_file_unlink(PT_JOURNAL_PATH);
+    /* If saving failed, session.bin stays and is recovered on the next start. */
+    g_session.active = 0;
+    lock_drop();
+}
+
+int pt_session_is_active(void)
+{
+    return g_session.active && !g_session.finalized;
+}

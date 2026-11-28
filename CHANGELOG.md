@@ -1,0 +1,12 @@
+# Changelog
+
+## 1.0.0 - 2026-11-28
+
+- Resident GoldHEN plugin with event-driven session start/stop.
+- Atomic v1 binary format with CRC32, 256 fixed records and v0 migration.
+- 128-byte session journal, 10-minute default checkpoint, crash recovery.
+- Rest-mode exclusion through `CLOCK_MONOTONIC`.
+- Separate lightweight viewer: direct VideoOut, 8x8 Latin/Cyrillic font,
+  scrolling, JSON export, one-button plugin install.
+- Host tests for format, CRC, migration, recovery and suspend accounting.
+- Windows and Linux/OpenOrbis build scripts, GitHub Actions release workflow.

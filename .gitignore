@@ -1,0 +1,11 @@
+build/
+dist/
+*.o
+*.elf
+*.oelf
+*.prx
+*.pkg
+*.exe
+.vs/
+.idea/
+*.user

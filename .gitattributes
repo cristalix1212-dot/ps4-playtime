@@ -1,0 +1,5 @@
+* text=auto
+*.png binary
+*.pkg binary
+*.prx binary
+*.bin binary

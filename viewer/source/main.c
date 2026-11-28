@@ -1,0 +1,137 @@
+/*
+ * OrbisPlaytime viewer.
+ *
+ * A deliberately small 2D app: one static screen, direct VideoOut buffers and
+ * the 8x8 font from font8x8.h.  The game process/plugin never links any of
+ * this; the viewer is only opened after a session.
+ */
+#include "gfx.h"
+#include "install.h"
+#include "pt_format.h"
+#include "pt_platform.h"
+#include "ui.h"
+
+#include <orbis/Pad.h>
+#include <orbis/UserService.h>
+#include <orbis/libkernel.h>
+#include <stdio.h>
+#include <string.h>
+
+#define ROWS 10
+
+static uint64_t now_ms(void)
+{
+    return pt_mono_ns() / 1000000ull;
+}
+
+int main(void)
+{
+    pt_gfx g;
+    pt_stats stats;
+    OrbisUserServiceInitializeParams up;
+    OrbisPadData pad_data;
+    int user_id = 0;
+    int pad = -1;
+    int scroll = 0;
+    int running = 1;
+    int dirty = 1;
+    uint32_t prev_buttons = 0;
+    uint64_t toast_until = 0;
+    char toast[160];
+    char msg[160];
+
+    memset(&stats, 0, sizeof(stats));
+    memset(&pad_data, 0, sizeof(pad_data));
+    toast[0] = '\0';
+    msg[0] = '\0';
+
+    if (gfx_init(&g) != 0)
+        return 1;
+
+    memset(&up, 0, sizeof(up));
+    up.priority = ORBIS_KERNEL_PRIO_FIFO_LOWEST;
+    sceUserServiceInitialize(&up);
+    if (sceUserServiceGetInitialUser(&user_id) != 0)
+        user_id = 0;
+
+    if (scePadInit() == 0)
+        pad = scePadOpen(user_id, 0, 0, NULL);
+
+    pt_stats_load(&stats);
+
+    while (running)
+    {
+        int games = ui_game_count(&stats);
+        int max_scroll = games > ROWS ? games - ROWS : 0;
+        int redraw = dirty;
+        uint32_t pressed = 0;
+
+        if (pad >= 0 && scePadReadState(pad, &pad_data) == 0)
+        {
+            pressed = pad_data.buttons & ~prev_buttons;
+            prev_buttons = pad_data.buttons;
+        }
+
+        if (pressed & ORBIS_PAD_BUTTON_CROSS)
+            running = 0;
+        if (pressed & ORBIS_PAD_BUTTON_UP)
+        {
+            if (scroll > 0)
+                scroll--;
+            redraw = 1;
+        }
+        if (pressed & ORBIS_PAD_BUTTON_DOWN)
+        {
+            if (scroll < max_scroll)
+                scroll++;
+            redraw = 1;
+        }
+        if (pressed & ORBIS_PAD_BUTTON_TRIANGLE)
+        {
+            ui_export_json(&stats, msg, sizeof(msg));
+            snprintf(toast, sizeof(toast), "%s", msg);
+            toast_until = now_ms() + 4500;
+            redraw = 1;
+        }
+        if (pressed & ORBIS_PAD_BUTTON_SQUARE)
+        {
+            pt_install_plugin(msg, sizeof(msg));
+            snprintf(toast, sizeof(toast), "%s", msg);
+            toast_until = now_ms() + 6000;
+            redraw = 1;
+        }
+        if (pressed & ORBIS_PAD_BUTTON_OPTIONS)
+        {
+            pt_stats_load(&stats);
+            toast[0] = '\0';
+            toast_until = 0;
+            redraw = 1;
+        }
+
+        if (toast_until && now_ms() > toast_until)
+        {
+            toast[0] = '\0';
+            toast_until = 0;
+            redraw = 1;
+        }
+
+        if (scroll < 0)
+            scroll = 0;
+        if (scroll > max_scroll)
+            scroll = max_scroll;
+
+        if (redraw)
+        {
+            ui_draw(&g, &stats, scroll, toast);
+            gfx_flip(&g);
+            dirty = 0;
+        }
+
+        sceKernelUsleep(50000); /* UI-only idle; the plugin has no such loop */
+    }
+
+    if (pad >= 0)
+        scePadClose(pad);
+    gfx_shutdown(&g);
+    return 0;
+}
