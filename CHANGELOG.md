@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 - 2026-11-28
+
+- Fixed viewer boot crash `PRX_SCE_MODULE_LOAD_ERROR` by bundling the required
+  `sce_module/libc.prx` and `sce_module/libSceFios2.prx` stubs in the PKG.
+
 ## 1.0.0 - 2026-11-28
 
 - Resident GoldHEN plugin with event-driven session start/stop.
