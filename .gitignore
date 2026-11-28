@@ -4,6 +4,8 @@ dist/
 *.elf
 *.oelf
 *.prx
+!viewer/sce_module/libc.prx
+!viewer/sce_module/libSceFios2.prx
 *.pkg
 *.exe
 .vs/

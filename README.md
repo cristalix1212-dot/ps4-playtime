@@ -209,6 +209,7 @@ make -C tests test
 shared/        формат, CRC32, SFO-парсер, atomic I/O (общие для PRX и viewer)
 plugin/        резидентный PRX
 viewer/        homebrew-приложение (VideoOut + 8x8 шрифт)
+viewer/sce_module/  libc.prx + libSceFios2.prx (обязательные stubs OpenOrbis)
 sdk/           минимальный vendored GoldHEN Plugin SDK (MIT)
 tests/         host-тесты
 tools/         генератор шрифта
@@ -237,6 +238,9 @@ scope `workflow`; на саму сборку это не влияет.
 ## Лицензия
 
 MIT. Vendored GoldHEN Plugin SDK — MIT, см. `sdk/LICENSE`.
-`viewer/sce_sys/about/right.sprx` — служебный модуль из сэмплов OpenOrbis
+`viewer/sce_sys/about/right.sprx`, `viewer/sce_module/libc.prx` и
+`viewer/sce_module/libSceFios2.prx` — служебные модули из сэмплов OpenOrbis
 (MIT). OpenOrbis Toolchain используется как внешний инструмент и в
 репозиторий не входит.
+`libc.prx`/`libSceFios2.prx` обязательны в `sce_module/`: без них PS4
+завершает homebrew с `PRX_SCE_MODULE_LOAD_ERROR` ещё до `main`.

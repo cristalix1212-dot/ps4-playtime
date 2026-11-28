@@ -54,6 +54,7 @@ VIEW_SRC   := shared/pt_crc.c shared/pt_platform.c shared/pt_sfo.c shared/pt_sto
 VIEW_OBJ   := $(patsubst %.c,$(VIEWER_DIR)/%.o,$(notdir $(VIEW_SRC)))
 VIEW_EBOOT := $(VIEWER_DIR)/eboot.bin
 
+MODULES    := viewer/sce_module/libc.prx viewer/sce_module/libSceFios2.prx
 PKG_NAME   := $(DIST)/$(CONTENT_ID).pkg
 
 .PHONY: all plugin viewer pkg dist clean
@@ -107,12 +108,14 @@ $(VIEW_EBOOT): $(VIEW_OBJ)
 	$(TOOLS)/create-fself$(EXE) -in=$(VIEWER_DIR)/orbisplaytime.elf \
 		-out=$(VIEWER_DIR)/orbisplaytime.oelf --eboot=$@ --paid 0x3800000000000011
 
-$(PKG_NAME): $(PLUGIN_PRX) $(VIEW_EBOOT) viewer/sce_sys/icon0.png viewer/sce_sys/about/right.sprx
+$(PKG_NAME): $(PLUGIN_PRX) $(VIEW_EBOOT) viewer/sce_sys/icon0.png viewer/sce_sys/about/right.sprx $(MODULES)
 	rm -rf $(PKG_DIR)
-	mkdir -p $(PKG_DIR)/sce_sys/about $(PKG_DIR)/assets $(DIST)
+	mkdir -p $(PKG_DIR)/sce_sys/about $(PKG_DIR)/sce_module $(PKG_DIR)/assets $(DIST)
 	cp $(VIEW_EBOOT) $(PKG_DIR)/eboot.bin
 	cp viewer/sce_sys/icon0.png $(PKG_DIR)/sce_sys/icon0.png
 	cp viewer/sce_sys/about/right.sprx $(PKG_DIR)/sce_sys/about/right.sprx
+	cp viewer/sce_module/libc.prx $(PKG_DIR)/sce_module/libc.prx
+	cp viewer/sce_module/libSceFios2.prx $(PKG_DIR)/sce_module/libSceFios2.prx
 	cp $(PLUGIN_PRX) $(PKG_DIR)/assets/playtime_tracker.prx
 	cd $(PKG_DIR) && $(TOOLS)/PkgTool.Core$(EXE) sfo_new sce_sys/param.sfo
 	cd $(PKG_DIR) && $(TOOLS)/PkgTool.Core$(EXE) sfo_setentry sce_sys/param.sfo APP_TYPE --type Integer --maxsize 4 --value 1
@@ -126,7 +129,7 @@ $(PKG_NAME): $(PLUGIN_PRX) $(VIEW_EBOOT) viewer/sce_sys/icon0.png viewer/sce_sys
 	cd $(PKG_DIR) && $(TOOLS)/PkgTool.Core$(EXE) sfo_setentry sce_sys/param.sfo TITLE_ID --type Utf8 --maxsize 12 --value '$(TITLE_ID)'
 	cd $(PKG_DIR) && $(TOOLS)/PkgTool.Core$(EXE) sfo_setentry sce_sys/param.sfo VERSION --type Utf8 --maxsize 8 --value '$(VERSION)'
 	cd $(PKG_DIR) && $(TOOLS)/create-gp4$(EXE) -out pkg.gp4 --content-id=$(CONTENT_ID) \
-		--files "eboot.bin sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png assets/playtime_tracker.prx"
+		--files "eboot.bin sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png sce_module/libc.prx sce_module/libSceFios2.prx assets/playtime_tracker.prx"
 	cd $(PKG_DIR) && $(TOOLS)/PkgTool.Core$(EXE) pkg_build pkg.gp4 .
 	mv $(PKG_DIR)/$(CONTENT_ID).pkg $@
 	cp $@ $(DIST)/OrbisPlaytime.pkg

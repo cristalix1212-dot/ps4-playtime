@@ -114,10 +114,12 @@ Invoke-Checked "$tools\create-fself.exe" @(
 # Package layout
 $contentId = "IV0000-PLYT00001_00-PLAYTIME00000000"
 Remove-Item build\pkg\* -Recurse -Force -ErrorAction SilentlyContinue
-New-Item -ItemType Directory -Force -Path build\pkg\sce_sys\about, build\pkg\assets | Out-Null
+New-Item -ItemType Directory -Force -Path build\pkg\sce_sys\about, build\pkg\sce_module, build\pkg\assets | Out-Null
 Copy-Item build\viewer\eboot.bin build\pkg\eboot.bin
 Copy-Item viewer\sce_sys\icon0.png build\pkg\sce_sys\icon0.png
 Copy-Item viewer\sce_sys\about\right.sprx build\pkg\sce_sys\about\right.sprx
+Copy-Item viewer\sce_module\libc.prx build\pkg\sce_module\libc.prx
+Copy-Item viewer\sce_module\libSceFios2.prx build\pkg\sce_module\libSceFios2.prx
 Copy-Item build\plugin\playtime_tracker.prx build\pkg\assets\playtime_tracker.prx
 
 Push-Location build\pkg
@@ -144,7 +146,7 @@ try {
     }
     Invoke-Checked "$tools\create-gp4.exe" @(
         "-out", "pkg.gp4", "--content-id=$contentId", "--files",
-        "eboot.bin sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png assets/playtime_tracker.prx"
+        "eboot.bin sce_sys/about/right.sprx sce_sys/param.sfo sce_sys/icon0.png sce_module/libc.prx sce_module/libSceFios2.prx assets/playtime_tracker.prx"
     )
     Invoke-Checked "$tools\PkgTool.Core.exe" @("pkg_build", "pkg.gp4", ".")
     Copy-Item "$contentId.pkg" "$Root\dist\$contentId.pkg" -Force
