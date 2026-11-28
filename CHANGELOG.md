@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.5 - 2026-11-28
+
+- Fixed `SIGBUS`/general-protection fault at the first `movaps` in
+  `plugin_load`: GoldHEN's loader calls plugin entry points with a stack that
+  is not 16-byte aligned for this compiler, so the PRX is now built with
+  `-mstackrealign`. This is a hard crash fix, not cosmetic.
+- `plugin_load`/`plugin_unload` prologues now contain `and rsp, -16`.
+
 ## 1.0.4 - 2026-11-28
 
 - Replaced the low-resolution generated font with the public-domain classic

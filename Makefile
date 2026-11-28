@@ -1,4 +1,4 @@
-# OrbisPlaytime - reproducible build for the OpenOrbis toolchain.
+﻿# OrbisPlaytime - reproducible build for the OpenOrbis toolchain.
 #
 # Linux / GitHub Actions:
 #   OO_PS4_TOOLCHAIN=/path/to/ps4/toolchain make dist
@@ -36,7 +36,7 @@ endif
 CC          ?= $(shell command -v clang 2>/dev/null || command -v clang-12 2>/dev/null)
 LD          ?= $(shell command -v ld.lld 2>/dev/null || command -v ld.lld-12 2>/dev/null)
 STRIP       ?= $(shell command -v llvm-strip 2>/dev/null || command -v llvm-strip-12 2>/dev/null || command -v strip 2>/dev/null)
-CFLAGS      := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -Os \
+CFLAGS      := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables -Os -mstackrealign \
                -fno-exceptions -fno-rtti -ffunction-sections -fdata-sections \
                -fvisibility=hidden -isysroot $(TC) -isystem $(TC)/include
 CFLAGS      += -Ishared -Iplugin/source -Isdk/include
@@ -139,3 +139,4 @@ $(PLUGIN_DIR) $(VIEWER_DIR):
 
 clean:
 	rm -rf $(BUILD) $(DIST)
+

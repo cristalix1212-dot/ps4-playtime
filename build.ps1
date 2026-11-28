@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 <#
   Windows build for OrbisPlaytime.
 
@@ -45,7 +45,7 @@ $tools = "$TC\bin\windows"
 $env:DOTNET_ROLL_FORWARD = "Major"
 
 $CFLAGS = @(
-    "--target=x86_64-pc-freebsd12-elf", "-fPIC", "-funwind-tables", "-Os",
+    "--target=x86_64-pc-freebsd12-elf", "-fPIC", "-funwind-tables", "-Os", "-mstackrealign",
     "-fno-exceptions", "-fno-rtti", "-ffunction-sections", "-fdata-sections",
     "-fvisibility=hidden", "-isysroot", $TC, "-isystem", "$TC\include"
 )
@@ -166,3 +166,4 @@ Write-Host ("PRX: {0:N0} bytes ({1:N1} KiB), hard limit 102,400 bytes" -f $prx.L
 Write-Host "Built:"
 Get-ChildItem build\plugin\playtime_tracker.prx, build\viewer\eboot.bin, dist\*.pkg |
     Select-Object Name, Length | Format-Table -AutoSize
+
