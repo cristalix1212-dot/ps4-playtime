@@ -10,6 +10,7 @@
 #include "pt_format.h"
 #include "pt_platform.h"
 #include "ui.h"
+#include "vlog.h"
 
 #include <orbis/Pad.h>
 #include <orbis/UserService.h>
@@ -40,25 +41,44 @@ int main(void)
     char toast[160];
     char msg[160];
 
+    setvbuf(stdout, NULL, _IONBF, 0);
     memset(&stats, 0, sizeof(stats));
     memset(&pad_data, 0, sizeof(pad_data));
     toast[0] = '\0';
     msg[0] = '\0';
 
+    VLOG("main start\n");
     if (gfx_init(&g) != 0)
+    {
+        VLOG("gfx_init failed\n");
         return 1;
+    }
+    VLOG("gfx_init ok\n");
 
     memset(&up, 0, sizeof(up));
     up.priority = ORBIS_KERNEL_PRIO_FIFO_LOWEST;
-    sceUserServiceInitialize(&up);
-    if (sceUserServiceGetInitialUser(&user_id) != 0)
-        user_id = 0;
+    {
+        int urc = sceUserServiceInitialize(&up);
+        int gid = sceUserServiceGetInitialUser(&user_id);
+        VLOG("user init=%x get=%x id=%x\n", urc, gid,
+                              user_id);
+        if (gid != 0)
+            user_id = 0;
+    }
 
-    if (scePadInit() == 0)
-        pad = scePadOpen(user_id, 0, 0, NULL);
+    {
+        int prc = scePadInit();
+        pad = (prc == 0) ? scePadOpen(user_id, 0, 0, NULL) : -1;
+        VLOG("pad init=%x handle=%x\n", prc, pad);
+    }
 
-    pt_stats_load(&stats);
+    {
+        int src = pt_stats_load(&stats);
+        VLOG("stats load=%x count=%u\n", src,
+                              stats.header.count);
+    }
 
+    VLOG("entering loop\n");
     while (running)
     {
         int games = ui_game_count(&stats);
@@ -135,3 +155,4 @@ int main(void)
     gfx_shutdown(&g);
     return 0;
 }
+

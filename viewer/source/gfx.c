@@ -1,5 +1,6 @@
 #include "gfx.h"
 #include "font8x8.h"
+#include "vlog.h"
 
 #include <orbis/VideoOut.h>
 #include <orbis/_types/video.h>
@@ -18,34 +19,48 @@ uint32_t gfx_rgb(uint8_t r, uint8_t g, uint8_t b)
 int gfx_init(pt_gfx *g)
 {
     OrbisVideoOutBufferAttribute attr;
+    int rc;
 
+    VLOG("gfx_init start\n");
     if (!g)
         return -1;
     memset(g, 0, sizeof(*g));
     g->video = -1;
 
     g->video = sceVideoOutOpen(ORBIS_VIDEO_USER_MAIN, ORBIS_VIDEO_OUT_BUS_MAIN, 0, NULL);
+    VLOG("video open=%x\n", g->video);
     if (g->video < 0)
         return -1;
 
     g->mem_size = FB_BYTES * 2u;
-    if (sceKernelAllocateDirectMemory(0, sceKernelGetDirectMemorySize(), g->mem_size,
-                                      FB_ALIGN, 3, &g->mem_off) < 0)
+    rc = sceKernelAllocateDirectMemory(0, sceKernelGetDirectMemorySize(), g->mem_size,
+                                       FB_ALIGN, 3, &g->mem_off);
+    VLOG("dmem alloc=%x off=%llx\n", rc,
+                          (unsigned long long)g->mem_off);
+    if (rc < 0)
         goto fail;
-    if (sceKernelMapDirectMemory(&g->mem, g->mem_size, 0x33, 0, g->mem_off, FB_ALIGN) < 0)
+    rc = sceKernelMapDirectMemory(&g->mem, g->mem_size, 0x33, 0, g->mem_off, FB_ALIGN);
+    VLOG("dmem map=%x ptr=%p\n", rc, g->mem);
+    if (rc < 0)
         goto fail_release;
 
     g->buffers[0] = (uint32_t *)g->mem;
     g->buffers[1] = (uint32_t *)((uint8_t *)g->mem + FB_BYTES);
 
     sceVideoOutSetBufferAttribute(&attr, 0x80000000, 1, 0, GFX_WIDTH, GFX_HEIGHT, GFX_WIDTH);
-    if (sceVideoOutRegisterBuffers(g->video, 0, (void *const *)g->buffers, 2, &attr) < 0)
+    rc = sceVideoOutRegisterBuffers(g->video, 0, (void *const *)g->buffers, 2, &attr);
+    VLOG("register buffers=%x\n", rc);
+    if (rc < 0)
         goto fail_unmap;
 
-    if (sceKernelCreateEqueue(&g->equeue, "playtime flip") < 0)
+    rc = sceKernelCreateEqueue(&g->equeue, "playtime flip");
+    VLOG("equeue=%x\n", rc);
+    if (rc < 0)
         goto fail_unregister;
     g->equeue_ok = 1;
-    if (sceVideoOutAddFlipEvent(g->equeue, g->video, NULL) < 0)
+    rc = sceVideoOutAddFlipEvent(g->equeue, g->video, NULL);
+    VLOG("flip event=%x\n", rc);
+    if (rc < 0)
         goto fail_equeue;
 
     sceVideoOutSetFlipRate(g->video, 0);
@@ -274,3 +289,4 @@ void gfx_flip(pt_gfx *g)
     }
     g->active ^= 1;
 }
+
