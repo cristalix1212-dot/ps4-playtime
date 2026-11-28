@@ -7,7 +7,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define PRX_MAX 98304u
+#define PRX_MAX 102400u /* matches the plugin's hard limit */
 #define INI_MAX 32768u
 
 static uint8_t g_prx[PRX_MAX];
