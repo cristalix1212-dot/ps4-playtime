@@ -234,5 +234,6 @@ scope `workflow`; на саму сборку это не влияет.
 ## Лицензия
 
 MIT. Vendored GoldHEN Plugin SDK — MIT, см. `sdk/LICENSE`.
-OpenOrbis Toolchain используется как внешний инструмент и в репозиторий не
-входит.
+`viewer/sce_sys/about/right.sprx` — служебный модуль из сэмплов OpenOrbis
+(MIT). OpenOrbis Toolchain используется как внешний инструмент и в
+репозиторий не входит.
