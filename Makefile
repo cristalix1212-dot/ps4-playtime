@@ -49,8 +49,8 @@ PLUGIN_OBJ := $(patsubst %.c,$(PLUGIN_DIR)/%.o,$(notdir $(PLUGIN_SRC)))
 PLUGIN_PRX := $(PLUGIN_DIR)/playtime_tracker.prx
 
 VIEW_SRC   := shared/pt_crc.c shared/pt_platform.c shared/pt_sfo.c shared/pt_storage.c \
-              shared/pt_recover.c viewer/source/gfx.c viewer/source/install.c \
-              viewer/source/ui.c viewer/source/main.c
+              shared/pt_recover.c shared/pt_appdb.c viewer/source/gfx.c \
+              viewer/source/install.c viewer/source/ui.c viewer/source/main.c
 VIEW_OBJ   := $(patsubst %.c,$(VIEWER_DIR)/%.o,$(notdir $(VIEW_SRC)))
 VIEW_EBOOT := $(VIEWER_DIR)/eboot.bin
 

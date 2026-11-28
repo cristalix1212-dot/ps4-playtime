@@ -91,8 +91,8 @@ Invoke-Checked "$tools\create-fself.exe" @(
 
 $viewSrc = @(
     "shared\pt_crc.c", "shared\pt_platform.c", "shared\pt_sfo.c", "shared\pt_storage.c",
-    "shared\pt_recover.c", "viewer\source\gfx.c", "viewer\source\install.c",
-    "viewer\source\ui.c", "viewer\source\main.c"
+    "shared\pt_recover.c", "shared\pt_appdb.c", "viewer\source\gfx.c",
+    "viewer\source\install.c", "viewer\source\ui.c", "viewer\source\main.c"
 )
 $viewObj = @()
 foreach ($src in $viewSrc) {

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9 — experimental - 2026-11-28
+
+- Viewer resolves game names from `/system_data/priv/mms/app.db`
+  (`tbl_appinfo.key='TITLE'`), the same source Apollo uses. This covers fake /
+  unsigned packages whose `param.sfo` has no usable TITLE.
+- Read-only minimal SQLite B-tree reader in `shared/pt_appdb.c`; no SQLite
+  dependency and no extra plugin size.
+- Resolution order in the viewer: stored name -> names.ini -> appmeta SFO ->
+  app.db -> title id. Results are cached per viewer run.
+
 ## 0.8.1 — experimental - 2026-11-28
 
 - Single-instance `flock` on `/data/GoldHEN/playtime/tracker.lock`. GoldHEN

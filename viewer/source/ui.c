@@ -1,5 +1,5 @@
 ﻿#include "ui.h"
-
+#include "pt_appdb.h"
 #include "pt_platform.h"
 
 #include <stdarg.h>
@@ -20,6 +20,46 @@ static const uint32_t C_GREEN = 0x803FB950u;
 static const uint32_t C_GOLD = 0x80D29922u;
 
 static uint16_t g_order[PT_MAX_RECORDS];
+
+typedef struct
+{
+    char id[PT_TITLE_ID_MAX];
+    char name[PT_NAME_MAX];
+} name_cache_t;
+
+static name_cache_t g_name_cache[PT_MAX_RECORDS];
+static int g_name_cache_count;
+
+static const char *display_name(const pt_record *r)
+{
+    char meta[PT_NAME_MAX];
+    int i;
+
+    if (r->name[0] && strcmp(r->name, r->title_id) != 0)
+        return r->name;
+
+    for (i = 0; i < g_name_cache_count; i++)
+    {
+        if (strcmp(g_name_cache[i].id, r->title_id) == 0)
+            return g_name_cache[i].name;
+    }
+
+    meta[0] = '\0';
+    if (!pt_read_meta_title_name(r->title_id, meta, sizeof(meta)) &&
+        !pt_appdb_title(r->title_id, meta, sizeof(meta)))
+    {
+        snprintf(meta, sizeof(meta), "%s", r->title_id);
+    }
+
+    if (g_name_cache_count < (int)(sizeof(g_name_cache) / sizeof(g_name_cache[0])))
+    {
+        name_cache_t *c = &g_name_cache[g_name_cache_count++];
+        snprintf(c->id, sizeof(c->id), "%s", r->title_id);
+        snprintf(c->name, sizeof(c->name), "%s", meta);
+        return c->name;
+    }
+    return r->title_id;
+}
 
 static int has_record(const pt_record *r)
 {
@@ -172,21 +212,13 @@ static void draw_rows(pt_gfx *g, const pt_stats *stats, int scroll, int games)
         int y = 372 + row * ROW_H;
         const pt_record *r;
         const char *display;
-        char meta[PT_NAME_MAX];
         char dur[32];
         char date[32];
         char sess[32];
         if (idx >= games)
             break;
         r = &stats->records[g_order[idx]];
-        display = r->name[0] ? r->name : r->title_id;
-        /* Older/failed sessions stored the title id as the name.  The viewer
-         * can still resolve the real TITLE from /user/appmeta. */
-        if (!r->name[0] || strcmp(r->name, r->title_id) == 0)
-        {
-            if (pt_read_meta_title_name(r->title_id, meta, sizeof(meta)))
-                display = meta;
-        }
+        display = display_name(r);
         if (row & 1)
             gfx_rect(g, 80, y, GFX_WIDTH - 160, ROW_H, C_PANEL);
 
@@ -210,7 +242,7 @@ static void draw_footer(pt_gfx *g, const char *toast, int plugin_status)
     const char *dot_text = plugin_status == 2 ? "ON" : (plugin_status == 1 ? "SET" : "NO");
     gfx_rect(g, 80, 966, GFX_WIDTH - 160, 1, C_BORDER);
     gfx_text(g, 80, 992, 2, C_MUTED, hint);
-    gfx_text(g, 1080, 992, 2, C_MUTED, "v0.8.1");
+    gfx_text(g, 1080, 992, 2, C_MUTED, "v0.9");
     gfx_text(g, 1200, 992, 2, C_MUTED, "PRX");
     /* Big, high-contrast badge inside the TV safe area. */
     gfx_rect(g, 1268, 988, 24, 24, dot);
@@ -320,7 +352,7 @@ int ui_export_json(const pt_stats *stats, char *msg, size_t msg_size)
         const pt_record *r = &stats->records[g_order[i]];
         char name[256];
         char date[32];
-        json_escape(name, sizeof(name), r->name[0] ? r->name : r->title_id);
+        json_escape(name, sizeof(name), display_name(r));
         ui_format_date(r->last_played, date, sizeof(date));
         if (append(json, sizeof(json), &used,
                    "    {\"titleId\": \"%s\", \"name\": \"%s\", \"seconds\": %llu, "
@@ -345,6 +377,7 @@ overflow:
     snprintf(msg, msg_size, "JSON export too large.");
     return -1;
 }
+
 
 
 
