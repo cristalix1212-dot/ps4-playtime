@@ -133,6 +133,16 @@ uint64_t pt_wall_seconds(void)
 uint64_t pt_mono_ns(void)
 {
     struct timespec ts;
+
+    /* Prefer the kernel process-time counter.  On some PS4 firmware the
+     * libc CLOCK_MONOTONIC mapping advances at a different rate (or includes
+     * rest time), which made a short session look several times longer. */
+    {
+        uint64_t us = sceKernelGetProcessTime();
+        if (us > 0 && us < 0x0020000000000000ull)
+            return us * 1000ull;
+    }
+
     if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0)
         return 0;
     return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;

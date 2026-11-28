@@ -44,6 +44,18 @@ static pt_session g_session;
 static pt_config g_cfg;
 static volatile int g_lock;
 static int g_instance_fd = -1;
+static volatile uint64_t g_last_mono_ns;
+
+/* System service event used by the rest-mode watcher.  The type layout is
+ * documented by the PS4 SDK: int32 eventType followed by an 8 KiB payload. */
+typedef struct
+{
+    int32_t event_type;
+    uint32_t pad;
+    uint8_t payload[8192];
+} SystemServiceEvent;
+
+extern int sceSystemServiceReceiveEvent(SystemServiceEvent *event);
 static char g_bad_path[96];
 
 /* GoldHEN can inject [default] plugins into more than the main game process.
@@ -273,6 +285,22 @@ static void notify_resume(void)
     sceKernelSendNotificationRequest(0, &req, sizeof(req), 0);
 }
 
+static void debug_log(const char *tag, uint64_t active)
+{
+    char buf[256];
+    int n = snprintf(buf, sizeof(buf),
+                     "%s active=%llu mono=%llu proc=%llu boot=%llu wall=%llu start_mono=%llu\n",
+                     tag, (unsigned long long)active,
+                     (unsigned long long)pt_mono_ns(),
+                     (unsigned long long)sceKernelGetProcessTime(),
+                     (unsigned long long)pt_boot_ns(),
+                     (unsigned long long)pt_wall_seconds(),
+                     (unsigned long long)g_session.start_mono);
+    if (n > 0)
+        pt_file_write_atomic(PT_DIR "/debug.txt", PT_DIR "/.debug.tmp", buf,
+                             (size_t)n < sizeof(buf) ? (size_t)n : sizeof(buf) - 1);
+}
+
 static void *checkpoint_thread(void *arg)
 {
     uint32_t elapsed = 0;
@@ -312,11 +340,40 @@ static void *checkpoint_thread(void *arg)
         }
         prev_boot = boot;
         prev_mono = mono;
+        g_last_mono_ns = mono;
 
         if (++elapsed >= period)
         {
             elapsed = 0;
             pt_session_checkpoint();
+        }
+    }
+    return NULL;
+}
+
+static void *resume_thread(void *arg)
+{
+    static SystemServiceEvent ev;
+
+    (void)arg;
+    for (;;)
+    {
+        int rc;
+        memset(&ev, 0, sizeof(ev));
+        rc = sceSystemServiceReceiveEvent(&ev);
+        if (!g_session.active || g_session.finalized)
+            break;
+        if (rc == 0 && ev.event_type == 0x10000000 /* ON_RESUME */)
+        {
+            uint64_t now = pt_mono_ns();
+            if (g_last_mono_ns && now > g_last_mono_ns + 5000000000ull)
+                g_session.start_mono += now - g_last_mono_ns;
+            g_last_mono_ns = now;
+            notify_resume();
+        }
+        else
+        {
+            sceKernelSleep(1);
         }
     }
     return NULL;
@@ -391,6 +448,19 @@ int pt_session_start(const pt_config *cfg, const char *title_id, const char *nam
     {
         sceKernelDebugOutText(0, "[playtime] checkpoint thread failed\n");
     }
+
+    g_last_mono_ns = pt_mono_ns();
+    if (scePthreadCreate(&tid, NULL, resume_thread, NULL, "playtime_resume") == 0)
+    {
+        scePthreadDetach(tid);
+        sceKernelDebugOutText(0, "[playtime] resume thread started\n");
+    }
+    else
+    {
+        sceKernelDebugOutText(0, "[playtime] resume thread failed\n");
+    }
+
+    debug_log("start", 0);
     return 1;
 }
 
@@ -406,6 +476,7 @@ void pt_session_checkpoint(void)
     }
     active = session_active_seconds(&g_session);
     journal_store(&g_session, active);
+    debug_log("checkpoint", active);
     lock_drop();
 }
 
@@ -428,6 +499,7 @@ void pt_session_end(void)
     /* Make the final value durable first.  If the aggregate save then fails,
      * the next launch recovers this exact duration. */
     journal_store(&g_session, active);
+    debug_log("end", active);
 
     saved = add_session_to_stats(&g_stats, g_session.title_id, g_session.name, active,
                                  g_session.start_wall, g_session.id,

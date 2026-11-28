@@ -83,7 +83,7 @@ $(PLUGIN_DIR)/crtprx.o: sdk/crt/crtprx.c | $(PLUGIN_DIR)
 
 $(PLUGIN_PRX): $(PLUGIN_OBJ)
 	$(LD) -m elf_x86_64 -pie --script $(TC)/link.x -e _init --eh-frame-hdr \
-		--gc-sections --export-dynamic -L$(TC)/lib -lSceLibcInternal -lkernel \
+		--gc-sections --export-dynamic -L$(TC)/lib -lSceLibcInternal -lkernel -lSceSystemService \
 		-o $(PLUGIN_DIR)/playtime_tracker.elf $(PLUGIN_OBJ)
 	$(STRIP) --strip-debug $(PLUGIN_DIR)/playtime_tracker.elf
 	$(TOOLS)/create-fself$(EXE) -in=$(PLUGIN_DIR)/playtime_tracker.elf \

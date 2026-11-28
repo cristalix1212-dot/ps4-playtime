@@ -80,7 +80,7 @@ foreach ($src in $pluginSrc) {
 Invoke-Checked $ld (@(
     "-m", "elf_x86_64", "-pie", "--script", "$TC\link.x", "-e", "_init",
     "--eh-frame-hdr", "--gc-sections", "--export-dynamic", "-L$TC\lib",
-    "-lSceLibcInternal", "-lkernel",
+    "-lSceLibcInternal", "-lkernel", "-lSceSystemService",
     "-o", "build\plugin\playtime_tracker.elf"
 ) + $pluginObj)
 Invoke-Checked $strip @("--strip-debug", "build\plugin\playtime_tracker.elf")

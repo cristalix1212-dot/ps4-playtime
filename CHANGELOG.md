@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.11 — experimental - 2026-11-29
+
+- Session time now prefers `sceKernelGetProcessTime()` over libc
+  `CLOCK_MONOTONIC`. The latter was producing 32 minutes for a 6–8 minute
+  session on this console.
+- Rest-mode detection now also listens for
+  `sceSystemServiceReceiveEvent` type `0x10000000` (ON_RESUME), not only the
+  boottime/monotonic gap.
+- Writes `/data/GoldHEN/playtime/debug.txt` at start/checkpoint/end with
+  active, mono, process-time, boottime, wall and start_mono values.
+
 ## 0.10.1 — experimental - 2026-11-29
 
 - Resume notification now says the requested greeting:
