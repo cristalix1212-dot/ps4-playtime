@@ -91,16 +91,22 @@ int pt_sfo_title(const uint8_t *data, size_t len, char *out, size_t out_size)
 
 static char g_sfo_buf[SFO_MAX_IMAGE];
 
-int pt_read_title_name(const char *title_id, char *out, size_t out_size)
+static int try_sfo_path(const char *path, char *out, size_t out_size)
+{
+    size_t len = 0;
+    if (pt_file_read(path, g_sfo_buf, sizeof(g_sfo_buf), &len) != 0)
+        return 0;
+    return pt_sfo_title((const uint8_t *)g_sfo_buf, len, out, out_size);
+}
+
+int pt_read_meta_title_name(const char *title_id, char *out, size_t out_size)
 {
     static const char *const patterns[] = {
-        "/app0/sce_sys/param.sfo",
         "/user/appmeta/%s/param.sfo",
         "/user/app/%s/sce_sys/param.sfo",
     };
     char path[160];
     size_t i;
-    size_t len;
 
     if (!out || out_size == 0)
         return 0;
@@ -110,16 +116,25 @@ int pt_read_title_name(const char *title_id, char *out, size_t out_size)
 
     for (i = 0; i < sizeof(patterns) / sizeof(patterns[0]); i++)
     {
-        if (strchr(patterns[i], '%'))
-            snprintf(path, sizeof(path), patterns[i], title_id);
-        else
-            snprintf(path, sizeof(path), "%s", patterns[i]);
-
-        if (pt_file_read(path, g_sfo_buf, sizeof(g_sfo_buf), &len) != 0)
-            continue;
-        if (pt_sfo_title((const uint8_t *)g_sfo_buf, len, out, out_size))
+        snprintf(path, sizeof(path), patterns[i], title_id);
+        if (try_sfo_path(path, out, out_size))
             return 1;
     }
     out[0] = '\0';
     return 0;
+}
+
+int pt_read_title_name(const char *title_id, char *out, size_t out_size)
+{
+    if (!out || out_size == 0)
+        return 0;
+    out[0] = '\0';
+    if (!valid_title_id(title_id))
+        return 0;
+
+    /* /app0 is the correct app root inside the game process. */
+    if (try_sfo_path("/app0/sce_sys/param.sfo", out, out_size))
+        return 1;
+
+    return pt_read_meta_title_name(title_id, out, out_size);
 }

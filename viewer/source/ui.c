@@ -171,16 +171,26 @@ static void draw_rows(pt_gfx *g, const pt_stats *stats, int scroll, int games)
         int idx = scroll + row;
         int y = 372 + row * ROW_H;
         const pt_record *r;
+        const char *display;
+        char meta[PT_NAME_MAX];
         char dur[32];
         char date[32];
         char sess[32];
         if (idx >= games)
             break;
         r = &stats->records[g_order[idx]];
+        display = r->name[0] ? r->name : r->title_id;
+        /* Older/failed sessions stored the title id as the name.  The viewer
+         * can still resolve the real TITLE from /user/appmeta. */
+        if (!r->name[0] || strcmp(r->name, r->title_id) == 0)
+        {
+            if (pt_read_meta_title_name(r->title_id, meta, sizeof(meta)))
+                display = meta;
+        }
         if (row & 1)
             gfx_rect(g, 80, y, GFX_WIDTH - 160, ROW_H, C_PANEL);
 
-        gfx_text_n(g, 104, y + 8, 3, C_TEXT, r->name[0] ? r->name : r->title_id, 40);
+        gfx_text_n(g, 104, y + 8, 3, C_TEXT, display, 40);
         gfx_text(g, 104, y + 38, 2, C_MUTED, r->title_id);
 
         ui_format_duration(r->total_seconds, dur, sizeof(dur));
@@ -200,7 +210,7 @@ static void draw_footer(pt_gfx *g, const char *toast, int plugin_status)
     const char *dot_text = plugin_status == 2 ? "ON" : (plugin_status == 1 ? "SET" : "NO");
     gfx_rect(g, 80, 966, GFX_WIDTH - 160, 1, C_BORDER);
     gfx_text(g, 80, 992, 2, C_MUTED, hint);
-    gfx_text(g, 1080, 992, 2, C_MUTED, "v0.7.1");
+    gfx_text(g, 1080, 992, 2, C_MUTED, "v0.8");
     gfx_text(g, 1200, 992, 2, C_MUTED, "PRX");
     /* Big, high-contrast badge inside the TV safe area. */
     gfx_rect(g, 1268, 988, 24, 24, dot);
@@ -335,6 +345,7 @@ overflow:
     snprintf(msg, msg_size, "JSON export too large.");
     return -1;
 }
+
 
 
 

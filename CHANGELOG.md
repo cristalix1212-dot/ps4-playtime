@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8 — experimental - 2026-11-28
+
+- Default checkpoint restored to 6 minutes (config `checkpoint_minutes`).
+- Game name is resolved from `/app0/sce_sys/param.sfo`; the viewer also
+  re-tries `/user/appmeta/<titleid>/param.sfo` and
+  `/user/app/<titleid>/sce_sys/param.sfo` for rows whose stored name is only
+  the title id.
+- The viewer shows cumulative per-title time, not "last session" time; use the
+  SESSIONS column to see whether a value came from more than one launch.
+
 ## 0.7.1 — experimental - 2026-11-28
 
 - File I/O switched from raw `sceKernelOpen` to libc `fopen/fwrite/rename`,

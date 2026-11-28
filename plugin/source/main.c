@@ -114,6 +114,7 @@ int32_t attr_public plugin_load(int32_t argc, const char *argv[])
         strncpy(name, title_id, sizeof(name) - 1);
         name[sizeof(name) - 1] = '\0';
     }
+    klog("[playtime] name=%s\n", name);
 
     {
         int started = pt_session_start(&cfg, title_id, name);

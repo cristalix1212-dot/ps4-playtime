@@ -46,10 +46,9 @@
 
 /* Defaults; config.ini may override checkpoint_minutes, max_records and
  * min_session_seconds.  The parser clamps all of them. */
-/* One minute while the tracker is still experimental: if a game is killed
- * without atexit, the viewer then has a recent journal value to recover.
- * Set checkpoint_minutes=10 in config.ini for the low-wear release profile. */
-#define PT_DEFAULT_CHECKPOINT_MIN 1u
+/* Requested release default: one small journal write every 6 minutes.
+ * A session that is killed without atexit loses at most this interval. */
+#define PT_DEFAULT_CHECKPOINT_MIN 6u
 #define PT_MIN_CHECKPOINT_MIN      1u
 #define PT_MAX_CHECKPOINT_MIN     60u
 #define PT_DEFAULT_MIN_SESSION    30u
@@ -124,6 +123,9 @@ uint64_t pt_stats_total_seconds(const pt_stats *stats);
 /* Read a title name from one of the usual SFO locations.  Returns 1 on
  * success and 0 on any failure; out is always NUL terminated on success. */
 int pt_read_title_name(const char *title_id, char *out, size_t out_size);
+/* Same, but only the installed-app metadata paths (safe inside the viewer,
+ * where /app0 belongs to the viewer itself). */
+int pt_read_meta_title_name(const char *title_id, char *out, size_t out_size);
 
 #if defined(__cplusplus)
 }
