@@ -1,4 +1,4 @@
-#include "ui.h"
+﻿#include "ui.h"
 
 #include "pt_platform.h"
 
@@ -7,8 +7,8 @@
 #include <string.h>
 #include <time.h>
 
-#define ROWS 10
-#define ROW_H 54
+#define ROWS 8
+#define ROW_H 66
 
 static const uint32_t C_BG = 0x800D1117u;
 static const uint32_t C_PANEL = 0x80161B22u;
@@ -110,19 +110,19 @@ static void panel(pt_gfx *g, int x, int y, int w, int h, uint32_t border)
 static void draw_header(pt_gfx *g, const pt_stats *stats, int games, int scroll)
 {
     char buf[64];
-    gfx_text(g, 80, 48, 4, C_TEXT, "PLAYTIME TRACKER");
+    gfx_text(g, 80, 42, 5, C_TEXT, "PLAYTIME TRACKER");
     gfx_text(g, 80, 104, 2, C_MUTED,
              "Resident GoldHEN plugin  /  data: /data/GoldHEN/playtime");
 
     panel(g, 80, 170, 520, 112, C_ACCENT);
     gfx_text(g, 104, 188, 2, C_MUTED, "TOTAL PLAYTIME");
     ui_format_duration(pt_stats_total_seconds(stats), buf, sizeof(buf));
-    gfx_text(g, 104, 224, 4, C_TEXT, buf);
+    gfx_text(g, 104, 220, 5, C_TEXT, buf);
 
     panel(g, 620, 170, 520, 112, C_GREEN);
     gfx_text(g, 644, 188, 2, C_MUTED, "GAMES TRACKED");
     snprintf(buf, sizeof(buf), "%d / %u", games, PT_MAX_RECORDS);
-    gfx_text(g, 644, 224, 4, C_TEXT, buf);
+    gfx_text(g, 644, 220, 5, C_TEXT, buf);
 
     {
         uint64_t sessions = 0;
@@ -133,7 +133,7 @@ static void draw_header(pt_gfx *g, const pt_stats *stats, int games, int scroll)
         panel(g, 1160, 170, 680, 112, C_GOLD);
         gfx_text(g, 1184, 188, 2, C_MUTED, "SESSIONS RECORDED");
         snprintf(buf, sizeof(buf), "%llu", (unsigned long long)sessions);
-        gfx_text(g, 1184, 224, 4, C_TEXT, buf);
+        gfx_text(g, 1184, 220, 5, C_TEXT, buf);
     }
 
     if (games > ROWS)
@@ -161,8 +161,8 @@ static void draw_rows(pt_gfx *g, const pt_stats *stats, int scroll, int games)
     {
         const char *line1 = "No game sessions yet.";
         const char *line2 = "Install the plugin, start a game, then come back.";
-        gfx_text(g, (GFX_WIDTH - gfx_text_width(line1, 4)) / 2, 500, 4, C_TEXT, line1);
-        gfx_text(g, (GFX_WIDTH - gfx_text_width(line2, 2)) / 2, 570, 2, C_MUTED, line2);
+        gfx_text(g, (GFX_WIDTH - gfx_text_width(line1, 5)) / 2, 480, 5, C_TEXT, line1);
+        gfx_text(g, (GFX_WIDTH - gfx_text_width(line2, 3)) / 2, 555, 3, C_MUTED, line2);
         return;
     }
 
@@ -180,13 +180,13 @@ static void draw_rows(pt_gfx *g, const pt_stats *stats, int scroll, int games)
         if (row & 1)
             gfx_rect(g, 80, y, GFX_WIDTH - 160, ROW_H, C_PANEL);
 
-        gfx_text_n(g, 104, y + 14, 2, C_TEXT, r->name[0] ? r->name : r->title_id, 54);
-        gfx_text(g, 104, y + 38, 1, C_MUTED, r->title_id);
+        gfx_text_n(g, 104, y + 8, 3, C_TEXT, r->name[0] ? r->name : r->title_id, 40);
+        gfx_text(g, 104, y + 38, 2, C_MUTED, r->title_id);
 
         ui_format_duration(r->total_seconds, dur, sizeof(dur));
-        gfx_text(g, 1120, y + 18, 2, C_GREEN, dur);
+        gfx_text(g, 1120, y + 18, 3, C_GREEN, dur);
         snprintf(sess, sizeof(sess), "%u", r->sessions);
-        gfx_text(g, 1370, y + 18, 2, C_TEXT, sess);
+        gfx_text(g, 1370, y + 18, 3, C_TEXT, sess);
         ui_format_date(r->last_played, date, sizeof(date));
         gfx_text(g, 1570, y + 18, 2, C_MUTED, date);
     }
@@ -328,3 +328,4 @@ overflow:
     snprintf(msg, msg_size, "JSON export too large.");
     return -1;
 }
+

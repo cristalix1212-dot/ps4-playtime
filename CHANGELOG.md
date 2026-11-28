@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.4 - 2026-11-28
+
+- Replaced the low-resolution generated font with the public-domain classic
+  8x8 bitmap font, which is readable at TV distance.
+- Increased header/row typography and switched to 8 rows per page.
+- Kept startup diagnostics for the next device test.
+
 ## 1.0.3 - 2026-11-28
 
 - Fixed `sceKernelAllocateDirectMemory` returning `0x80020016` (EINVAL): the

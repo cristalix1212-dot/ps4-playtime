@@ -1,4 +1,4 @@
-/*
+﻿/*
  * OrbisPlaytime viewer.
  *
  * A deliberately small 2D app: one static screen, direct VideoOut buffers and
@@ -18,7 +18,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define ROWS 10
+#define ROWS 8
 
 static uint64_t now_ms(void)
 {
@@ -164,4 +164,5 @@ int main(void)
     for (;;)
         sceKernelSleep(3600);
 }
+
 
