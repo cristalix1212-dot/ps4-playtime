@@ -95,6 +95,7 @@ int32_t attr_public plugin_load(int32_t argc, const char *argv[])
     (void)argv;
 
     klog("[playtime] plugin_load enter\n");
+    plugin_notify("OrbisPlaytime: plugin loaded");
     memset(&info, 0, sizeof(info));
     memset(name, 0, sizeof(name));
     memset(title_id, 0, sizeof(title_id));

@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4 — 2026-11-29
+
+- The plugin now sends `OrbisPlaytime: plugin loaded` immediately at the top of
+  `plugin_load`, before touching files or proc info. If that notification is
+  missing, GoldHEN never loaded the PRX; if it appears but the session one does
+  not, the failure is inside session start.
+- Backup system from 1.3 retained.
+
 ## 1.3 — 2026-11-29
 
 - Journal checkpoint default back to **1 minute**; the viewer merges it on the
