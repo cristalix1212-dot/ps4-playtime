@@ -255,7 +255,7 @@ static void draw_footer(pt_gfx *g, const char *toast, int plugin_status)
     const char *dot_text = plugin_status == 2 ? "ON" : (plugin_status == 1 ? "SET" : "NO");
     gfx_rect(g, 80, 966, GFX_WIDTH - 160, 1, C_BORDER);
     gfx_text(g, 80, 992, 2, C_MUTED, hint);
-    gfx_text(g, 1120, 992, 2, C_MUTED, "v1.1");
+    gfx_text(g, 1120, 992, 2, C_MUTED, "v1.2");
     gfx_text(g, 1240, 992, 2, C_MUTED, "PRX");
     /* Big, high-contrast badge inside the TV safe area. */
     gfx_rect(g, 1308, 988, 24, 24, dot);
@@ -398,6 +398,7 @@ overflow:
     snprintf(msg, msg_size, "JSON export too large.");
     return -1;
 }
+
 
 
 

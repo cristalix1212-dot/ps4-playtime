@@ -278,7 +278,7 @@ static void notify_resume(void)
     req.type = NotificationRequest;
     req.useIconImageUri = 1;
     req.targetId = -1;
-    strncpy(req.message, "OrbisPlaytime: привет-привет, я работаю (resume)",
+    strncpy(req.message, "OrbisPlaytime: hello, I am working (resume)",
             sizeof(req.message) - 1);
     strncpy(req.iconUri, "cxml://psnotification/tex_icon_system",
             sizeof(req.iconUri) - 1);

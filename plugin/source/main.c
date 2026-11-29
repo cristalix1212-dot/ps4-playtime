@@ -35,6 +35,7 @@ static OrbisNotificationRequest g_notify;
  * game process.  A persistent in-game dot would require a flip/render hook. */
 static void plugin_notify(const char *text)
 {
+    int rc;
     memset(&g_notify, 0, sizeof(g_notify));
     g_notify.type = NotificationRequest;
     g_notify.useIconImageUri = 1;
@@ -42,7 +43,8 @@ static void plugin_notify(const char *text)
     strncpy(g_notify.message, text, sizeof(g_notify.message) - 1);
     strncpy(g_notify.iconUri, "cxml://psnotification/tex_icon_system",
             sizeof(g_notify.iconUri) - 1);
-    sceKernelSendNotificationRequest(0, &g_notify, sizeof(g_notify), 0);
+    rc = sceKernelSendNotificationRequest(0, &g_notify, sizeof(g_notify), 0);
+    klog("[playtime] notify rc=%x\n", rc);
 }
 
 static int is_tracked_title(const char *id)
@@ -133,7 +135,7 @@ int32_t attr_public plugin_load(int32_t argc, const char *argv[])
     }
     {
         char note[128];
-        snprintf(note, sizeof(note), "OrbisPlaytime: привет-привет, я работаю (%s)", title_id);
+        snprintf(note, sizeof(note), "OrbisPlaytime: hello, I am working (%s)", title_id);
         plugin_notify(note);
     }
 

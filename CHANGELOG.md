@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2 — 2026-11-29
+
+- Session-start and resume notifications use ASCII text again
+  (`OrbisPlaytime: hello, I am working (...)`). The Cyrillic notification was
+  not displayed on this console.
+- Logs `sceKernelSendNotificationRequest` result to klog as
+  `[playtime] notify rc=...`.
+
 ## 1.1 — 2026-11-29
 
 - Viewer elevates with libjbc (`jbc_set_cred`) before opening stats, so it can
