@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1 — 2026-11-29
+
+- Viewer elevates with libjbc (`jbc_set_cred`) before opening stats, so it can
+  read `/system_data/priv/appmeta` and `/system_data/priv/mms/app.db` without
+  the game/SFO paths failing. Tracking code and timing are unchanged.
+- This is the selected name solution: resolve metadata in the viewer after the
+  session; the plugin only records title id + time.
+
 ## 1.0 — 2026-11-29
 
 Первый релиз, которым можно пользоваться повседневно.

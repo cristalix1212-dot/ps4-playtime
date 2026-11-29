@@ -8,10 +8,27 @@
 #include "gfx.h"
 #include "install.h"
 #include "pt_format.h"
+#include "libjbc.h"
 #include "pt_platform.h"
 #include "pt_recover.h"
 #include "ui.h"
 #include "vlog.h"
+
+#include <string.h>
+#include <unistd.h>
+
+static void elevate_for_system_data(void)
+{
+    jbc_cred cred;
+
+    memset(&cred, 0, sizeof(cred));
+    if (jbc_get_cred(&cred) != 0)
+        return;
+    cred.sonyCred |= 0x4000000000000000ULL;
+    cred.sceProcType = 0x3801000000000013ULL;
+    jbc_set_cred(&cred);
+    setuid(0);
+}
 
 #include <orbis/Pad.h>
 #include <orbis/UserService.h>
@@ -78,6 +95,8 @@ int main(void)
         pad = (prc == 0) ? scePadOpen(user_id, 0, 0, NULL) : -1;
         VLOG("pad init=%x handle=%x\n", prc, pad);
     }
+
+    elevate_for_system_data();
 
     {
         int src = pt_stats_load(&stats);

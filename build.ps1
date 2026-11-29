@@ -49,7 +49,7 @@ $CFLAGS = @(
     "-fno-exceptions", "-fno-rtti", "-ffunction-sections", "-fdata-sections",
     "-fvisibility=hidden", "-isysroot", $TC, "-isystem", "$TC\include"
 )
-$INC = @("-Ishared", "-Iplugin\source", "-Isdk\include")
+$INC = @("-Ishared", "-Iplugin\source", "-Isdk\include", "-Isdk\libjbc")
 
 function Invoke-Checked([string]$exe, [string[]]$arguments) {
     & $exe @arguments
@@ -91,7 +91,8 @@ Invoke-Checked "$tools\create-fself.exe" @(
 
 $viewSrc = @(
     "shared\pt_crc.c", "shared\pt_platform.c", "shared\pt_sfo.c", "shared\pt_storage.c",
-    "shared\pt_recover.c", "shared\pt_appdb.c", "viewer\source\gfx.c",
+    "shared\pt_recover.c", "shared\pt_appdb.c", "sdk\libjbc\jailbreak.c",
+    "sdk\libjbc\kernelrw.c", "sdk\libjbc\utils.c", "viewer\source\gfx.c",
     "viewer\source\install.c", "viewer\source\ui.c", "viewer\source\main.c"
 )
 $viewObj = @()
