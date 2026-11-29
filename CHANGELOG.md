@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.5 — 2026-11-29
+
+- **Root cause of the post-name-fix breakage:** after libjbc elevated the
+  viewer to root, the PRX, plugins.ini and playtime files were created
+  root-owned with a restrictive umask. The viewer could still see them
+  (`PRX ON`), but the game process could not read the PRX, so GoldHEN silently
+  failed to load it. It also could not read/write the stats.
+- Viewer now runs `pt_repair_permissions()` after elevation, after recovery and
+  after install: chmod 0777 on the PRX/plugins dir, 0644 on plugins.ini, 0666
+  on stats/journal/backup files. This also repairs an already broken 1.1–1.4
+  install on the next viewer launch.
+
 ## 1.4 — 2026-11-29
 
 - The plugin now sends `OrbisPlaytime: plugin loaded` immediately at the top of

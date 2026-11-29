@@ -6,6 +6,7 @@
 #include <orbis/libkernel.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 
 #define PRX_MAX 102400u /* matches the plugin's hard limit */
 #define INI_MAX 32768u
@@ -13,6 +14,19 @@
 
 static uint8_t g_prx[PRX_MAX];
 static char g_ini[INI_MAX];
+
+void pt_repair_permissions(void)
+{
+    chmod("/data/GoldHEN/plugins", 0777);
+    chmod(PRX_PATH, 0777);
+    chmod("/data/GoldHEN/plugins.ini", 0644);
+    chmod(PT_DIR, 0777);
+    chmod(PT_STATS_PATH, 0666);
+    chmod(PT_JOURNAL_PATH, 0666);
+    chmod(PT_STATS_BAK, 0666);
+    chmod(PT_JOURNAL_BAK, 0666);
+    chmod(PT_CONFIG_PATH, 0666);
+}
 
 static void set_msg(char *msg, size_t size, const char *text)
 {
@@ -175,6 +189,7 @@ int pt_install_plugin(char *msg, size_t msg_size)
         return -1;
     }
 
+    pt_repair_permissions();
     set_msg(msg, msg_size, "Plugin installed. Restart the game to begin tracking.");
     return 0;
 }

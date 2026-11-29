@@ -97,6 +97,7 @@ int main(void)
     }
 
     elevate_for_system_data();
+    pt_repair_permissions();
 
     {
         int src = pt_stats_load(&stats);
@@ -104,6 +105,7 @@ int main(void)
         if (src == 0 || src == 1)
             merged = pt_recover_pending(&stats, 30);
         VLOG("stats load=%x count=%u recovered=%x\n", src, stats.header.count, merged);
+        pt_repair_permissions();
     }
     VLOG("plugin status=%d (0=missing 1=installed 2=enabled)\n", pt_plugin_status());
 

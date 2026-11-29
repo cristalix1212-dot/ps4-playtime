@@ -11,4 +11,8 @@ int pt_install_plugin(char *msg, size_t msg_size);
 /* 0 = PRX missing, 1 = PRX present but not enabled, 2 = enabled. */
 int pt_plugin_status(void);
 
+/* libjbc runs the viewer as root.  Files it creates otherwise end up 0600
+ * root-owned and the game process cannot read the PRX or the stats. */
+void pt_repair_permissions(void);
+
 #endif
