@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12 — experimental - 2026-11-29
+
+- Name lookup now checks the real system metadata paths first:
+  `/user/patch/<id>/sce_sys/param.sfo`,
+  `/system_data/priv/appmeta/<id>/param.sfo`,
+  `/user/appmeta/<id>/param.sfo`, external and sandbox paths.
+- param.sfo parser prefers `TITLE_08` (Russian) and falls back to `TITLE`.
+- The plugin stores the resolved name at session start, so the viewer does not
+  need permission to read `/system_data` for new sessions.
+
 ## 0.11 — experimental - 2026-11-29
 
 - Session time now prefers `sceKernelGetProcessTime()` over libc

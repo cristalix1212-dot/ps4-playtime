@@ -38,10 +38,13 @@ int pt_sfo_title(const uint8_t *data, size_t len, char *out, size_t out_size)
 {
     uint32_t key_table, data_table, count, i;
     uint8_t hdr[SFO_HEADER_SIZE];
+    char ru[PT_NAME_MAX];
+    int have_ru = 0;
 
     if (!data || !out || out_size == 0 || len < SFO_HEADER_SIZE)
         return 0;
     out[0] = '\0';
+    ru[0] = '\0';
 
     memcpy(hdr, data, sizeof(hdr));
     if (rd32(hdr) != 0x46535000u) /* "\0PSF" */
@@ -74,7 +77,19 @@ int pt_sfo_title(const uint8_t *data, size_t len, char *out, size_t out_size)
         n = 0;
         while (key_pos + n < len && key[n])
             n++;
-        if (key_pos + n >= len || strcmp(key, "TITLE") != 0)
+        if (strcmp(key, "TITLE_08") == 0) /* Russian localization, if present */
+        {
+            n = data_len;
+            while (n > 0 && (data[data_pos + n - 1] == '\0' || data[data_pos + n - 1] == ' '))
+                n--;
+            if (n >= sizeof(ru))
+                n = sizeof(ru) - 1;
+            memcpy(ru, data + data_pos, n);
+            ru[n] = '\0';
+            have_ru = ru[0] != '\0';
+            continue;
+        }
+        if (strcmp(key, "TITLE") != 0)
             continue;
 
         n = data_len;
@@ -84,9 +99,17 @@ int pt_sfo_title(const uint8_t *data, size_t len, char *out, size_t out_size)
             n = out_size - 1;
         memcpy(out, data + data_pos, n);
         out[n] = '\0';
-        return out[0] ? 1 : 0;
     }
-    return 0;
+    if (have_ru)
+    {
+        size_t n = strlen(ru);
+        if (n >= out_size)
+            n = out_size - 1;
+        memcpy(out, ru, n);
+        out[n] = '\0';
+        return 1;
+    }
+    return out[0] ? 1 : 0;
 }
 
 static char g_sfo_buf[SFO_MAX_IMAGE];
@@ -155,8 +178,12 @@ int pt_read_name_override(const char *title_id, char *out, size_t out_size)
 int pt_read_meta_title_name(const char *title_id, char *out, size_t out_size)
 {
     static const char *const patterns[] = {
+        "/user/patch/%s/sce_sys/param.sfo",
+        "/system_data/priv/appmeta/%s/param.sfo",
         "/user/appmeta/%s/param.sfo",
+        "/mnt/ext0/user/appmeta/%s/param.sfo",
         "/user/app/%s/sce_sys/param.sfo",
+        "/mnt/sandbox/pfsmnt/%s-app0/sce_sys/param.sfo",
     };
     char path[160];
     size_t i;
