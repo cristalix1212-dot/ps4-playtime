@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3 — 2026-11-29
+
+- Journal checkpoint default back to **1 minute**; the viewer merges it on the
+  next open, so at most one minute is lost after a hard power cut.
+- 30-second backup rotation: `playtime.bin.bak` and `session.bin.bak` keep the
+  previous complete generation. Backups are written through a temp file and
+  rename, never in place.
+- On load, a CRC/format failure in the main file automatically falls back to
+  the `.bak` and restores it. The journal path has the same fallback.
+- Backups are removed together with the normal journal when a session is
+  committed, so a stale backup cannot be merged twice.
+
 ## 1.2 — 2026-11-29
 
 - Session-start and resume notifications use ASCII text again

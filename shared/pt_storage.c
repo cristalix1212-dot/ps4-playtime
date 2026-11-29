@@ -84,7 +84,7 @@ static uint32_t legacy_crc(const pt_v0_header *h, const void *records)
     return ~crc;
 }
 
-int pt_stats_load(pt_stats *stats)
+static int load_stats_file(const char *path, pt_stats *stats)
 {
     pt_stats_header h;
     size_t len = 0;
@@ -96,7 +96,7 @@ int pt_stats_load(pt_stats *stats)
 
     /* The in-memory layout is byte-identical to v1 on disk, so we can read
      * straight into the resident structure: no second 26 KiB scratch buffer. */
-    rc = pt_file_read(PT_STATS_PATH, stats, sizeof(*stats), &len);
+    rc = pt_file_read(path, stats, sizeof(*stats), &len);
     if (rc == 1)
         return 1;
     if (rc != 0)
@@ -185,6 +185,24 @@ int pt_stats_load(pt_stats *stats)
     return -2;
 }
 
+int pt_stats_load(pt_stats *stats)
+{
+    int rc = load_stats_file(PT_STATS_PATH, stats);
+
+    if (rc == 0 || rc == 1 || rc == -2)
+        return rc;
+
+    /* A power cut can leave a truncated main file.  The 30-second backup is
+     * the previous complete generation; restore it and use that. */
+    rc = load_stats_file(PT_STATS_BAK, stats);
+    if (rc == 0)
+    {
+        pt_file_copy_atomic(PT_STATS_BAK, PT_STATS_PATH, PT_DIR "/.restore.tmp");
+        return 0;
+    }
+    return -1;
+}
+
 int pt_stats_save(pt_stats *stats)
 {
     pt_stats_header h;
@@ -203,6 +221,8 @@ int pt_stats_save(pt_stats *stats)
     stats->header = h;
     len = PT_STATS_HEADER_SIZE + (size_t)h.count * PT_RECORD_SIZE;
 
+    if (pt_file_exists(PT_STATS_PATH))
+        pt_file_copy_atomic(PT_STATS_PATH, PT_STATS_BAK, PT_STATS_BAK_TMP);
     return pt_file_write_atomic(PT_STATS_PATH, PT_STATS_TMP, stats, len);
 }
 

@@ -147,10 +147,10 @@ static uint32_t journal_crc(const pt_journal *j)
     return pt_crc32(&tmp, sizeof(tmp));
 }
 
-static int journal_load(pt_journal *out)
+static int journal_load_path(const char *path, pt_journal *out)
 {
     size_t len = 0;
-    int rc = pt_file_read(PT_JOURNAL_PATH, out, sizeof(*out), &len);
+    int rc = pt_file_read(path, out, sizeof(*out), &len);
     if (rc != 0)
         return rc;
     if (len != sizeof(*out) || out->magic != PT_JOURNAL_MAGIC ||
@@ -161,6 +161,26 @@ static int journal_load(pt_journal *out)
     out->title_id[PT_TITLE_ID_MAX - 1] = '\0';
     out->name[PT_NAME_MAX - 1] = '\0';
     return 0;
+}
+
+static void journal_clear(void)
+{
+    pt_file_unlink(PT_JOURNAL_PATH);
+    pt_file_unlink(PT_JOURNAL_BAK);
+}
+
+static int journal_load(pt_journal *out)
+{
+    int rc = journal_load_path(PT_JOURNAL_PATH, out);
+    if (rc == 0)
+        return 0;
+    rc = journal_load_path(PT_JOURNAL_BAK, out);
+    if (rc == 0)
+    {
+        pt_file_copy_atomic(PT_JOURNAL_BAK, PT_JOURNAL_PATH, PT_DIR "/.restore.tmp");
+        return 0;
+    }
+    return rc == 1 ? 1 : -1;
 }
 
 static int journal_store(const pt_session *s, uint64_t active_seconds)
@@ -176,6 +196,8 @@ static int journal_store(const pt_session *s, uint64_t active_seconds)
     j.last_wall = pt_wall_seconds();
     j.active_seconds = active_seconds;
     j.crc = journal_crc(&j);
+    if (pt_file_exists(PT_JOURNAL_PATH))
+        pt_file_copy_atomic(PT_JOURNAL_PATH, PT_JOURNAL_BAK, PT_JOURNAL_BAK_TMP);
     return pt_file_write_atomic(PT_JOURNAL_PATH, PT_JOURNAL_TMP, &j, sizeof(j));
 }
 
@@ -250,13 +272,13 @@ static int recover_journal(void)
 
     if (j.id == 0 || j.id == g_stats.header.last_merged_id)
     {
-        pt_file_unlink(PT_JOURNAL_PATH);
+        journal_clear();
         return 0;
     }
 
     if (!valid_title_id(j.title_id))
     {
-        pt_file_unlink(PT_JOURNAL_PATH);
+        journal_clear();
         return 0;
     }
 
@@ -267,7 +289,7 @@ static int recover_journal(void)
         /* Keep the journal: the next launch can retry instead of losing it. */
         return -1;
     }
-    pt_file_unlink(PT_JOURNAL_PATH);
+    journal_clear();
     return 0;
 }
 
@@ -301,9 +323,18 @@ static void debug_log(const char *tag, uint64_t active)
                              (size_t)n < sizeof(buf) ? (size_t)n : sizeof(buf) - 1);
 }
 
+static void backup_tick(void)
+{
+    if (pt_file_exists(PT_STATS_PATH))
+        pt_file_copy_atomic(PT_STATS_PATH, PT_STATS_BAK, PT_STATS_BAK_TMP);
+    if (pt_file_exists(PT_JOURNAL_PATH))
+        pt_file_copy_atomic(PT_JOURNAL_PATH, PT_JOURNAL_BAK, PT_JOURNAL_BAK_TMP);
+}
+
 static void *checkpoint_thread(void *arg)
 {
     uint32_t elapsed = 0;
+    uint32_t backup_elapsed = 0;
     uint64_t prev_boot = pt_boot_ns();
     uint64_t prev_mono = pt_mono_ns();
 
@@ -341,6 +372,12 @@ static void *checkpoint_thread(void *arg)
         prev_boot = boot;
         prev_mono = mono;
         g_last_mono_ns = mono;
+
+        if (++backup_elapsed >= 30)
+        {
+            backup_elapsed = 0;
+            backup_tick();
+        }
 
         if (++elapsed >= period)
         {
@@ -507,7 +544,7 @@ void pt_session_end(void)
     sceKernelDebugOutText(0, saved == 0 ? "[playtime] session saved\n"
                                         : "[playtime] session save failed\n");
     if (saved == 0)
-        pt_file_unlink(PT_JOURNAL_PATH);
+        journal_clear();
     /* If saving failed, session.bin stays and is recovered on the next start. */
     g_session.active = 0;
     lock_drop();

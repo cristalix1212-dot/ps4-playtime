@@ -35,14 +35,19 @@ int pt_recover_pending(pt_stats *stats, uint32_t min_seconds)
     if (!stats)
         return 0;
     rc = pt_file_read(PT_JOURNAL_PATH, &j, sizeof(j), &len);
-    if (rc == 1)
-        return 0;
     if (rc != 0 || len != sizeof(j) || j.magic != PT_JOURNAL_MAGIC ||
         j.version != PT_FORMAT_VERSION || journal_crc(&j) != j.crc)
     {
-        /* Corrupt journal: keep it for inspection, do not block the viewer. */
-        sceKernelRename(PT_JOURNAL_PATH, PT_DIR "/session.bin.bad");
-        return 0;
+        size_t blen = 0;
+        int brc;
+        if (rc == 0)
+            sceKernelRename(PT_JOURNAL_PATH, PT_DIR "/session.bin.bad");
+        memset(&j, 0, sizeof(j));
+        brc = pt_file_read(PT_JOURNAL_BAK, &j, sizeof(j), &blen);
+        if (brc != 0 || blen != sizeof(j) || j.magic != PT_JOURNAL_MAGIC ||
+            j.version != PT_FORMAT_VERSION || journal_crc(&j) != j.crc)
+            return 0;
+        pt_file_copy_atomic(PT_JOURNAL_BAK, PT_JOURNAL_PATH, PT_DIR "/.restore.tmp");
     }
 
     j.title_id[PT_TITLE_ID_MAX - 1] = '\0';
@@ -51,12 +56,14 @@ int pt_recover_pending(pt_stats *stats, uint32_t min_seconds)
     if (j.id == 0 || j.id == stats->header.last_merged_id || !title_ok(j.title_id))
     {
         pt_file_unlink(PT_JOURNAL_PATH);
+        pt_file_unlink(PT_JOURNAL_BAK);
         return 0;
     }
 
     if (j.active_seconds < min_seconds || j.active_seconds == 0)
     {
         pt_file_unlink(PT_JOURNAL_PATH);
+        pt_file_unlink(PT_JOURNAL_BAK);
         return 0;
     }
 
@@ -76,5 +83,6 @@ int pt_recover_pending(pt_stats *stats, uint32_t min_seconds)
     if (pt_stats_save(stats) != 0)
         return -1; /* keep the journal for the next attempt */
     pt_file_unlink(PT_JOURNAL_PATH);
+    pt_file_unlink(PT_JOURNAL_BAK);
     return 1;
 }

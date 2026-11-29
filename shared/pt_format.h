@@ -39,16 +39,20 @@
 #define PT_DIR          "/data/GoldHEN/playtime"
 #define PT_STATS_PATH   PT_DIR "/playtime.bin"
 #define PT_STATS_TMP    PT_DIR "/.playtime.tmp"
+#define PT_STATS_BAK    PT_DIR "/playtime.bin.bak"
+#define PT_STATS_BAK_TMP PT_DIR "/.playtime.bak.tmp"
 #define PT_JOURNAL_PATH PT_DIR "/session.bin"
 #define PT_JOURNAL_TMP  PT_DIR "/.session.tmp"
+#define PT_JOURNAL_BAK  PT_DIR "/session.bin.bak"
+#define PT_JOURNAL_BAK_TMP PT_DIR "/.session.bak.tmp"
 #define PT_CONFIG_PATH  PT_DIR "/config.ini"
 #define PT_JSON_PATH    PT_DIR "/playtime.json"
 
 /* Defaults; config.ini may override checkpoint_minutes, max_records and
  * min_session_seconds.  The parser clamps all of them. */
-/* Requested release default: one small journal write every 6 minutes.
- * A session that is killed without atexit loses at most this interval. */
-#define PT_DEFAULT_CHECKPOINT_MIN 6u
+/* Requested release profile: refresh the journal every minute, with a
+ * 30-second copy of the previous generation in *.bak. */
+#define PT_DEFAULT_CHECKPOINT_MIN 1u
 #define PT_MIN_CHECKPOINT_MIN      1u
 #define PT_MAX_CHECKPOINT_MIN     60u
 #define PT_DEFAULT_MIN_SESSION    30u

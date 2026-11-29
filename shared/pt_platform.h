@@ -14,6 +14,8 @@ int pt_dir_ensure(const char *path);
 int pt_file_unlink(const char *path);
 /* 1 if the path can be opened for reading, 0 otherwise. */
 int pt_file_exists(const char *path);
+/* Copy src to dst through dst_tmp + rename.  Returns 0 on success. */
+int pt_file_copy_atomic(const char *src, const char *dst, const char *dst_tmp);
 
 uint64_t pt_wall_seconds(void);
 uint64_t pt_mono_ns(void);   /* CLOCK_MONOTONIC: does not advance in rest mode */

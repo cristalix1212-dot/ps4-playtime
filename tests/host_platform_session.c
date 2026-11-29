@@ -80,6 +80,22 @@ int pt_file_unlink(const char *path)
     return 0;
 }
 
+int pt_file_exists(const char *path)
+{
+    return pick(path)->exists;
+}
+
+int pt_file_copy_atomic(const char *src, const char *dst, const char *dst_tmp)
+{
+    HostFile *s = pick(src);
+    HostFile *d = pick(dst);
+    (void)dst_tmp;
+    if (!s->exists)
+        return -1;
+    *d = *s;
+    return 0;
+}
+
 uint64_t pt_wall_seconds(void) { return g_now_wall; }
 uint64_t pt_mono_ns(void) { return g_now_mono; }
 uint64_t pt_boot_ns(void) { return g_now_boot; }

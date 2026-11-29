@@ -130,6 +130,58 @@ int pt_file_write_atomic(const char *path, const char *tmp, const void *buf, siz
     return 0;
 }
 
+int pt_file_copy_atomic(const char *src, const char *dst, const char *dst_tmp)
+{
+    FILE *in;
+    FILE *out;
+    unsigned char buf[4096];
+    size_t n;
+    int ok = 1;
+
+    if (!src || !dst || !dst_tmp)
+        return -1;
+    in = fopen(src, "rb");
+    if (!in)
+        return -1;
+    remove(dst_tmp);
+    out = fopen(dst_tmp, "wb");
+    if (!out)
+    {
+        fclose(in);
+        return -1;
+    }
+
+    while ((n = fread(buf, 1, sizeof(buf), in)) > 0)
+    {
+        if (fwrite(buf, 1, n, out) != n)
+        {
+            ok = 0;
+            break;
+        }
+    }
+    if (ferror(in))
+        ok = 0;
+    if (fflush(out) != 0 || fclose(out) != 0)
+        ok = 0;
+    fclose(in);
+    if (!ok)
+    {
+        remove(dst_tmp);
+        return -1;
+    }
+
+    if (rename(dst_tmp, dst) != 0)
+    {
+        remove(dst);
+        if (rename(dst_tmp, dst) != 0)
+        {
+            remove(dst_tmp);
+            return -1;
+        }
+    }
+    return 0;
+}
+
 int pt_file_exists(const char *path)
 {
     FILE *f;
