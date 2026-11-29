@@ -35,8 +35,10 @@ int main(void)
     int user_id = 0;
     int pad = -1;
     int scroll = 0;
+    int selected = 0;
     int running = 1;
     int dirty = 1;
+    uint64_t delete_until = 0;
     uint32_t prev_buttons = 0;
     uint64_t toast_until = 0;
     char toast[160];
@@ -92,6 +94,16 @@ int main(void)
         int games = ui_game_count(&stats);
         int max_scroll = games > ROWS ? games - ROWS : 0;
         int redraw = dirty;
+        if (selected >= games)
+            selected = games - 1;
+        if (selected < 0)
+            selected = 0;
+        if (selected < scroll)
+            scroll = selected;
+        if (selected >= scroll + ROWS)
+            scroll = selected - ROWS + 1;
+        if (scroll > max_scroll)
+            scroll = max_scroll;
         uint32_t pressed = 0;
 
         if (pad >= 0 && scePadReadState(pad, &pad_data) == 0)
@@ -102,20 +114,60 @@ int main(void)
 
         if (pressed & ORBIS_PAD_BUTTON_CROSS)
         {
-            snprintf(toast, sizeof(toast), "Close OrbisPlaytime from the PS button menu.");
-            toast_until = now_ms() + 3500;
-            redraw = 1;
+            if (games > 0)
+            {
+                int ridx = ui_record_index(&stats, selected);
+                if (ridx >= 0)
+                {
+                    const char *id = stats.records[ridx].title_id;
+                    if (delete_until && now_ms() < delete_until)
+                    {
+                        if (pt_stats_remove(&stats, id) == 0)
+                            snprintf(toast, sizeof(toast), "Deleted %s.", id);
+                        else
+                            snprintf(toast, sizeof(toast), "Could not delete %s.", id);
+                        delete_until = 0;
+                        games = ui_game_count(&stats);
+                        max_scroll = games > ROWS ? games - ROWS : 0;
+                        if (selected >= games)
+                            selected = games - 1;
+                        if (selected < 0)
+                            selected = 0;
+                        if (scroll > max_scroll)
+                            scroll = max_scroll;
+                    }
+                    else
+                    {
+                        delete_until = now_ms() + 3000;
+                        snprintf(toast, sizeof(toast), "CROSS again to delete %s.", id);
+                    }
+                    toast_until = now_ms() + 3500;
+                    redraw = 1;
+                }
+            }
+            else
+            {
+                snprintf(toast, sizeof(toast), "Close OrbisPlaytime from the PS button menu.");
+                toast_until = now_ms() + 3500;
+                redraw = 1;
+            }
         }
         if (pressed & ORBIS_PAD_BUTTON_UP)
         {
-            if (scroll > 0)
-                scroll--;
+            if (selected > 0)
+                selected--;
+            if (selected < scroll)
+                scroll = selected;
             redraw = 1;
         }
         if (pressed & ORBIS_PAD_BUTTON_DOWN)
         {
-            if (scroll < max_scroll)
-                scroll++;
+            if (selected < games - 1)
+                selected++;
+            if (selected >= scroll + ROWS)
+                scroll = selected - ROWS + 1;
+            if (scroll > max_scroll)
+                scroll = max_scroll;
             redraw = 1;
         }
         if (pressed & ORBIS_PAD_BUTTON_TRIANGLE)
@@ -154,7 +206,7 @@ int main(void)
 
         if (redraw)
         {
-            ui_draw(&g, &stats, scroll, toast, pt_plugin_status());
+            ui_draw(&g, &stats, scroll, selected, toast, pt_plugin_status());
             gfx_flip(&g);
             dirty = 0;
         }

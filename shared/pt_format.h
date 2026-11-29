@@ -118,6 +118,8 @@ int pt_stats_save(pt_stats *stats);
  * replaced.  Returns NULL only for invalid arguments. */
 pt_record *pt_stats_find(pt_stats *stats, const char *title_id);
 pt_record *pt_stats_get(pt_stats *stats, const char *title_id, const char *name);
+/* Remove one record and save the table.  Returns 0 on success, -1 otherwise. */
+int pt_stats_remove(pt_stats *stats, const char *title_id);
 uint64_t pt_stats_total_seconds(const pt_stats *stats);
 
 /* Read a title name from one of the usual SFO locations.  Returns 1 on
@@ -129,6 +131,8 @@ int pt_read_meta_title_name(const char *title_id, char *out, size_t out_size);
 /* Optional human-edited /data/GoldHEN/playtime/names.ini:
  *   CUSA00557=The Last of Us Remastered */
 int pt_read_name_override(const char *title_id, char *out, size_t out_size);
+/* Last successful SFO/name override path, for diagnostics. */
+const char *pt_last_name_path(void);
 
 #if defined(__cplusplus)
 }

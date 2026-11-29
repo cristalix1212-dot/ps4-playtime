@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13 — experimental - 2026-11-29
+
+- Name lookup now also tries the raw kernel file API when libc `fopen` cannot
+  open `/app0` or `/system_data`; adds sandbox `-app0-patch0-union` paths.
+- Writes `/data/GoldHEN/playtime/names.txt` with the title id, resolved name and
+  the path that succeeded (`none` if nothing worked).
+- Viewer: UP/DOWN selects a game (accent bar), CROSS twice deletes the selected
+  record and saves the table. Footer updated.
+
 ## 0.12 — experimental - 2026-11-29
 
 - Name lookup now checks the real system metadata paths first:

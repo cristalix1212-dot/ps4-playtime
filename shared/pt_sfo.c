@@ -113,13 +113,22 @@ int pt_sfo_title(const uint8_t *data, size_t len, char *out, size_t out_size)
 }
 
 static char g_sfo_buf[SFO_MAX_IMAGE];
+static char g_last_name_path[160] = "none";
+
+const char *pt_last_name_path(void)
+{
+    return g_last_name_path;
+}
 
 static int try_sfo_path(const char *path, char *out, size_t out_size)
 {
     size_t len = 0;
     if (pt_file_read(path, g_sfo_buf, sizeof(g_sfo_buf), &len) != 0)
         return 0;
-    return pt_sfo_title((const uint8_t *)g_sfo_buf, len, out, out_size);
+    if (!pt_sfo_title((const uint8_t *)g_sfo_buf, len, out, out_size))
+        return 0;
+    snprintf(g_last_name_path, sizeof(g_last_name_path), "%s", path);
+    return 1;
 }
 
 int pt_read_name_override(const char *title_id, char *out, size_t out_size)
@@ -169,7 +178,12 @@ int pt_read_name_override(const char *title_id, char *out, size_t out_size)
         memcpy(out, p, n);
         out[n] = '\0';
         fclose(f);
-        return out[0] ? 1 : 0;
+        if (out[0])
+        {
+            snprintf(g_last_name_path, sizeof(g_last_name_path), "%s", "names.ini");
+            return 1;
+        }
+        return 0;
     }
     fclose(f);
     return 0;
@@ -184,6 +198,7 @@ int pt_read_meta_title_name(const char *title_id, char *out, size_t out_size)
         "/mnt/ext0/user/appmeta/%s/param.sfo",
         "/user/app/%s/sce_sys/param.sfo",
         "/mnt/sandbox/pfsmnt/%s-app0/sce_sys/param.sfo",
+        "/mnt/sandbox/pfsmnt/%s-app0-patch0-union/sce_sys/param.sfo",
     };
     char path[160];
     size_t i;
@@ -191,6 +206,8 @@ int pt_read_meta_title_name(const char *title_id, char *out, size_t out_size)
     if (!out || out_size == 0)
         return 0;
     out[0] = '\0';
+    g_last_name_path[0] = '\0';
+    snprintf(g_last_name_path, sizeof(g_last_name_path), "none");
     if (!valid_title_id(title_id))
         return 0;
     if (pt_read_name_override(title_id, out, out_size))
@@ -211,6 +228,8 @@ int pt_read_title_name(const char *title_id, char *out, size_t out_size)
     if (!out || out_size == 0)
         return 0;
     out[0] = '\0';
+    g_last_name_path[0] = '\0';
+    snprintf(g_last_name_path, sizeof(g_last_name_path), "none");
     if (!valid_title_id(title_id))
         return 0;
     if (pt_read_name_override(title_id, out, out_size))

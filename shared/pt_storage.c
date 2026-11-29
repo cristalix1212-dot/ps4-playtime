@@ -219,6 +219,28 @@ pt_record *pt_stats_find(pt_stats *stats, const char *title_id)
     return NULL;
 }
 
+int pt_stats_remove(pt_stats *stats, const char *title_id)
+{
+    uint32_t i;
+
+    if (!stats || !title_id || !title_id[0])
+        return -1;
+    for (i = 0; i < stats->header.count && i < PT_MAX_RECORDS; i++)
+    {
+        if (strncmp(stats->records[i].title_id, title_id, PT_TITLE_ID_MAX - 1) == 0)
+        {
+            uint32_t left = stats->header.count - i - 1;
+            if (left)
+                memmove(&stats->records[i], &stats->records[i + 1],
+                        (size_t)left * sizeof(pt_record));
+            memset(&stats->records[stats->header.count - 1], 0, sizeof(pt_record));
+            stats->header.count--;
+            return pt_stats_save(stats);
+        }
+    }
+    return -1;
+}
+
 pt_record *pt_stats_get(pt_stats *stats, const char *title_id, const char *name)
 {
     pt_record *rec;

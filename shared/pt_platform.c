@@ -1,6 +1,7 @@
 #include "pt_format.h"
 #include "pt_platform.h"
 
+#include <fcntl.h>
 #include <orbis/libkernel.h>
 #include <stdio.h>
 #include <string.h>
@@ -27,7 +28,32 @@ int pt_file_read(const char *path, void *buf, size_t cap, size_t *out_len)
 
     f = fopen(path, "rb");
     if (!f)
-        return 1; /* absent, unreadable, or sandboxed: all mean "no data" */
+    {
+        /* /app0 and /system_data are sometimes visible only through the raw
+         * kernel file API from a game process, while /data needs libc. */
+        int fd = sceKernelOpen(path, O_RDONLY, 0);
+        if (fd < 0)
+            return 1;
+        got = (size_t)sceKernelRead(fd, buf, cap);
+        if ((long)got < 0)
+        {
+            sceKernelClose(fd);
+            return -1;
+        }
+        if (got == cap)
+        {
+            char one;
+            if (sceKernelRead(fd, &one, 1) > 0)
+            {
+                sceKernelClose(fd);
+                return -1;
+            }
+        }
+        sceKernelClose(fd);
+        if (out_len)
+            *out_len = got;
+        return 0;
+    }
 
     got = fread(buf, 1, cap, f);
     if (ferror(f))
@@ -107,12 +133,19 @@ int pt_file_write_atomic(const char *path, const char *tmp, const void *buf, siz
 int pt_file_exists(const char *path)
 {
     FILE *f;
+    int fd;
     if (!path)
         return 0;
     f = fopen(path, "rb");
-    if (!f)
+    if (f)
+    {
+        fclose(f);
+        return 1;
+    }
+    fd = sceKernelOpen(path, O_RDONLY, 0);
+    if (fd < 0)
         return 0;
-    fclose(f);
+    sceKernelClose(fd);
     return 1;
 }
 

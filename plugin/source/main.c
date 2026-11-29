@@ -114,7 +114,16 @@ int32_t attr_public plugin_load(int32_t argc, const char *argv[])
         strncpy(name, title_id, sizeof(name) - 1);
         name[sizeof(name) - 1] = '\0';
     }
-    klog("[playtime] name=%s\n", name);
+    klog("[playtime] name=%s source=%s\n", name, pt_last_name_path());
+    {
+        char nbuf[256];
+        int n = snprintf(nbuf, sizeof(nbuf), "title=%s\nname=%s\nsource=%s\n",
+                         title_id, name, pt_last_name_path());
+        if (n > 0)
+            pt_file_write_atomic(PT_DIR "/names.txt", PT_DIR "/.names.tmp",
+                                 nbuf, (size_t)n < sizeof(nbuf) ? (size_t)n
+                                                               : sizeof(nbuf) - 1);
+    }
 
     {
         int started = pt_session_start(&cfg, title_id, name);

@@ -195,7 +195,8 @@ static void draw_table_header(pt_gfx *g)
     gfx_rect(g, 80, 350, GFX_WIDTH - 160, 1, C_BORDER);
 }
 
-static void draw_rows(pt_gfx *g, const pt_stats *stats, int scroll, int games)
+static void draw_rows(pt_gfx *g, const pt_stats *stats, int scroll, int games,
+                      int selected)
 {
     int row;
     if (games == 0)
@@ -222,6 +223,8 @@ static void draw_rows(pt_gfx *g, const pt_stats *stats, int scroll, int games)
         display = display_name(r);
         if (row & 1)
             gfx_rect(g, 80, y, GFX_WIDTH - 160, ROW_H, C_PANEL);
+        if (idx == selected)
+            gfx_rect(g, 80, y, 4, ROW_H, C_ACCENT);
 
         gfx_text_n(g, 104, y + 8, 3, C_TEXT, display, 40);
         gfx_text(g, 104, y + 38, 2, C_MUTED, r->title_id);
@@ -247,16 +250,16 @@ static void draw_rows(pt_gfx *g, const pt_stats *stats, int scroll, int games)
 static void draw_footer(pt_gfx *g, const char *toast, int plugin_status)
 {
     const char *hint =
-        "UP/DOWN scroll   TRIANGLE JSON   SQUARE install   PS close";
+        "UP/DOWN select   CROSS delete   TRIANGLE JSON   SQUARE install";
     uint32_t dot = plugin_status == 2 ? C_GREEN : (plugin_status == 1 ? C_GOLD : 0x80F85149u);
     const char *dot_text = plugin_status == 2 ? "ON" : (plugin_status == 1 ? "SET" : "NO");
     gfx_rect(g, 80, 966, GFX_WIDTH - 160, 1, C_BORDER);
     gfx_text(g, 80, 992, 2, C_MUTED, hint);
-    gfx_text(g, 1080, 992, 2, C_MUTED, "v0.12");
-    gfx_text(g, 1200, 992, 2, C_MUTED, "PRX");
+    gfx_text(g, 1120, 992, 2, C_MUTED, "v0.13");
+    gfx_text(g, 1240, 992, 2, C_MUTED, "PRX");
     /* Big, high-contrast badge inside the TV safe area. */
-    gfx_rect(g, 1268, 988, 24, 24, dot);
-    gfx_text(g, 1304, 992, 2, dot, dot_text);
+    gfx_rect(g, 1308, 988, 24, 24, dot);
+    gfx_text(g, 1344, 992, 2, dot, dot_text);
 
     if (toast && toast[0])
     {
@@ -271,8 +274,16 @@ static void draw_footer(pt_gfx *g, const char *toast, int plugin_status)
     }
 }
 
-void ui_draw(pt_gfx *g, const pt_stats *stats, int scroll, const char *toast,
-             int plugin_status)
+int ui_record_index(const pt_stats *stats, int visible)
+{
+    int games = ui_game_count(stats);
+    if (visible < 0 || visible >= games)
+        return -1;
+    return g_order[visible];
+}
+
+void ui_draw(pt_gfx *g, const pt_stats *stats, int scroll, int selected,
+             const char *toast, int plugin_status)
 {
     int games;
     int max_scroll;
@@ -290,7 +301,7 @@ void ui_draw(pt_gfx *g, const pt_stats *stats, int scroll, const char *toast,
     gfx_rect(g, 0, 0, GFX_WIDTH, 6, C_ACCENT);
     draw_header(g, stats, games, scroll);
     draw_table_header(g);
-    draw_rows(g, stats, scroll, games);
+    draw_rows(g, stats, scroll, games, selected);
     draw_footer(g, toast, plugin_status);
 }
 
@@ -387,6 +398,7 @@ overflow:
     snprintf(msg, msg_size, "JSON export too large.");
     return -1;
 }
+
 
 
 
